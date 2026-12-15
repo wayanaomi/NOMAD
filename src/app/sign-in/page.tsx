@@ -16,13 +16,14 @@ function SignInForm() {
   const justReset = searchParams.get("reset") === "1";
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center px-6 py-12">
-      <Link href="/" className="mb-10 text-lg font-semibold tracking-tight text-ink">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-5 py-12 sm:px-6">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-white p-7 shadow-[0_16px_60px_rgba(23,20,15,0.06)] sm:p-10">
+      <Link href="/" className="mb-10 inline-block text-2xl font-bold tracking-tight text-ink">
         nomad<span className="text-accent">.</span>
       </Link>
 
-      <h1 className="text-xl font-semibold text-ink">Sign in</h1>
-      <p className="mt-1 text-sm text-ink-muted">
+      <h1 className="text-3xl font-bold tracking-tight text-ink">Welcome back.</h1>
+      <p className="mt-2 text-sm leading-6 text-ink-muted">
         Welcome back to your advertising workspace.
       </p>
 
@@ -63,7 +64,7 @@ function SignInForm() {
 
         <FieldError>{state.error}</FieldError>
 
-        <SubmitButton className="w-full" pendingText="Signing in…">
+        <SubmitButton variant="accent" className="mt-2 w-full rounded-lg py-3 font-semibold" pendingText="Signing in…">
           Sign in
         </SubmitButton>
       </form>
@@ -71,17 +72,18 @@ function SignInForm() {
       <div className="mt-4 flex items-center justify-between text-sm">
         <Link
           href="/forgot-password"
-          className="text-ink-muted underline underline-offset-4"
+          className="text-ink-muted transition-colors hover:text-accent"
         >
           Forgot password?
         </Link>
 
         <Link
           href="/sign-up"
-          className="font-medium text-ink underline underline-offset-4"
+          className="font-semibold text-accent transition-colors hover:text-accent/80"
         >
           Create account
         </Link>
+      </div>
       </div>
     </div>
   );

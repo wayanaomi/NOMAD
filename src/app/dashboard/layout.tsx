@@ -18,7 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface px-4 py-6">
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col self-start border-r border-border bg-surface px-4 py-6">
         <Link href="/" className="mb-8 px-2 text-lg font-semibold tracking-tight text-ink">
           nomad<span className="text-accent">.</span>
         </Link>
@@ -51,7 +51,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
       </aside>
-      <main className="flex-1 bg-paper px-8 py-8">{children}</main>
+      <main className="min-w-0 flex-1 bg-paper px-8 py-8">{children}</main>
     </div>
   );
 }

@@ -30,3 +30,103 @@ body {
   background: var(--paper);
   color: var(--ink);
 }
+
+/* NOMAD landing page visual refinement */
+.nomad-home {
+  background:
+    radial-gradient(ellipse at 88% 28%, rgba(234, 78, 27, 0.055), transparent 34%),
+    var(--paper);
+}
+
+.nomad-glow {
+  background: radial-gradient(circle, rgba(234, 78, 27, 0.075), transparent 68%);
+  filter: blur(12px);
+}
+
+.nomad-flow {
+  color: rgba(234, 78, 27, 0.34);
+}
+
+.nomad-dot {
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--accent);
+  transform: rotate(45deg);
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nomad-home a,
+  .nomad-home button {
+    transition-duration: 180ms;
+  }
+}
+
+/* Final hero composition adjustments */
+@media (min-width: 1024px) {
+  .nomad-home h1 {
+    max-width: 780px;
+    font-size: clamp(3.5rem, 6.6vw, 6.6rem);
+    letter-spacing: -0.07em;
+  }
+
+  .nomad-flow {
+    right: -12%;
+    top: 23%;
+    opacity: 0.42;
+  }
+}
+
+.nomad-home .nomad-flow {
+  z-index: 0;
+}
+
+.nomad-home .nomad-glow {
+  opacity: 0.55;
+}
+
+/* Hero finishing touches */
+.nomad-home .nomad-flow {
+  top: 34%;
+  opacity: 0.2;
+}
+
+.nomad-home .nomad-glow {
+  opacity: 0.35;
+}
+
+@media (min-width: 1024px) {
+  .nomad-home h1 {
+    font-size: clamp(3.5rem, 6.2vw, 6.2rem);
+  }
+
+  .nomad-home main section {
+    padding-top: 7rem;
+    padding-bottom: 5rem;
+  }
+}
+
+/* Three visible NOMAD brand-flow lines */
+.nomad-home .nomad-flow {
+  opacity: 0.55;
+  color: rgba(234, 78, 27, 0.8);
+}
+
+/* Full-width flowing lines and subtle star details */
+.nomad-home .nomad-flow {
+  left: -5%;
+  right: auto;
+  width: 110%;
+  height: 340px;
+  top: 22%;
+  opacity: 0.38;
+  color: rgba(234, 78, 27, 0.7);
+}
+
+.nomad-star {
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  clip-path: polygon(50% 0%, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0% 50%, 39% 38%);
+  opacity: 0.55;
+}
