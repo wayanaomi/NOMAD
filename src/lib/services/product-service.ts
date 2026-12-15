@@ -1,0 +1,46 @@
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+
+export const createProductSchema = z.object({
+  name: z.string().trim().min(2).max(140),
+  type: z.enum(["DIGITAL", "PHYSICAL", "SERVICE"]),
+  category: z.string().trim().min(2).max(80),
+  description: z.string().trim().min(10).max(4000),
+  price: z.coerce.number().positive().optional(),
+  currency: z.string().trim().length(3).optional(),
+  checkoutUrl: z.string().trim().url().optional().or(z.literal("")),
+  deliveryUrl: z.string().trim().url().optional().or(z.literal("")),
+});
+
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+
+export async function createProduct(workspaceId: string, input: CreateProductInput) {
+  return prisma.product.create({
+    data: {
+      workspaceId,
+      name: input.name,
+      type: input.type,
+      category: input.category,
+      description: input.description,
+      price: input.price,
+      currency: input.currency ?? "NGN",
+      checkoutUrl: input.checkoutUrl || null,
+      deliveryUrl: input.deliveryUrl || null,
+      status: "DRAFT",
+    },
+  });
+}
+
+export async function activateProduct(workspaceId: string, productId: string) {
+  const product = await prisma.product.findFirst({ where: { id: productId, workspaceId } });
+  if (!product) throw new Error("Product not found in this workspace.");
+  return prisma.product.update({ where: { id: productId }, data: { status: "ACTIVE" } });
+}
+
+export async function listWorkspaceProducts(workspaceId: string) {
+  return prisma.product.findMany({
+    where: { workspaceId },
+    orderBy: { createdAt: "desc" },
+    include: { faqs: true },
+  });
+}
