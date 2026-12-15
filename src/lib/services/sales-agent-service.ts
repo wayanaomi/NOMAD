@@ -1,5 +1,6 @@
 import { getAIProvider } from "@/lib/ai";
 import { prisma } from "@/lib/db";
+import { lockActiveWorkspace } from "@/lib/services/workspace-lock";
 
 export interface SalesAgentContext {
   productName: string;
@@ -73,26 +74,67 @@ export async function upsertConversationMessage(params: {
   body: string;
   whatsappMessageId?: string;
 }) {
-  const conversation = await prisma.conversation.upsert({
-    where: { workspaceId_customerPhone: { workspaceId: params.workspaceId, customerPhone: params.customerPhone } },
-    create: {
-      workspaceId: params.workspaceId,
-      productId: params.productId,
-      customerPhone: params.customerPhone,
-      lastMessageAt: new Date(),
-    },
-    update: { lastMessageAt: new Date() },
-  });
+  return prisma.$transaction(async (tx) => {
+    await lockActiveWorkspace(tx, params.workspaceId);
 
-  const message = await prisma.message.create({
-    data: {
-      conversationId: conversation.id,
-      direction: params.direction,
-      sender: params.sender,
-      body: params.body,
-      whatsappMessageId: params.whatsappMessageId,
-    },
-  });
+    if (params.whatsappMessageId) {
+      const existingMessage = await tx.message.findUnique({
+        where: { whatsappMessageId: params.whatsappMessageId },
+        include: { conversation: true },
+      });
 
-  return { conversation, message };
+      if (existingMessage) {
+        if (existingMessage.conversation.workspaceId !== params.workspaceId) {
+          throw new Error("WhatsApp message ID is already associated with another workspace.");
+        }
+
+        return {
+          conversation: existingMessage.conversation,
+          message: existingMessage,
+        };
+      }
+    }
+
+    if (params.productId) {
+      const product = await tx.product.findFirst({
+        where: {
+          id: params.productId,
+          workspaceId: params.workspaceId,
+        },
+        select: { id: true },
+      });
+
+      if (!product) {
+        throw new Error("Product not found in this workspace.");
+      }
+    }
+
+    const conversation = await tx.conversation.upsert({
+      where: {
+        workspaceId_customerPhone: {
+          workspaceId: params.workspaceId,
+          customerPhone: params.customerPhone,
+        },
+      },
+      create: {
+        workspaceId: params.workspaceId,
+        productId: params.productId,
+        customerPhone: params.customerPhone,
+        lastMessageAt: new Date(),
+      },
+      update: { lastMessageAt: new Date() },
+    });
+
+    const message = await tx.message.create({
+      data: {
+        conversationId: conversation.id,
+        direction: params.direction,
+        sender: params.sender,
+        body: params.body,
+        whatsappMessageId: params.whatsappMessageId,
+      },
+    });
+
+    return { conversation, message };
+  });
 }

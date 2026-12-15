@@ -26,7 +26,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email },
           include: { workspace: true },
         });
-        if (!user) return null;
+        if (!user?.workspace || user.workspace.deletionRequestedAt) return null;
 
         const passwordValid = await bcrypt.compare(password, user.passwordHash);
         if (!passwordValid) return null;

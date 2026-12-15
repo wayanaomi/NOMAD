@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { requestEmailVerification } from "@/lib/services/auth-service";
 import { revalidatePath } from "next/cache";
+import { DeleteAccountForm } from "./delete-account-form";
 
 export default async function SettingsPage() {
   const { userId, workspace } = await requireWorkspace();
@@ -42,6 +43,8 @@ export default async function SettingsPage() {
         <p className="mt-2 text-sm text-ink">{workspace.name}</p>
         <p className="text-sm text-ink-muted">/{workspace.slug}</p>
       </Card>
+
+      <DeleteAccountForm />
     </div>
   );
 }

@@ -1,5 +1,33 @@
-export const META_GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION ?? "v21.0";
-export const META_GRAPH_BASE_URL = `https://graph.facebook.com/${META_GRAPH_API_VERSION}`;
+function getApiVersion(name: string, fallback: string): string {
+  const version = process.env[name] ?? fallback;
+
+  if (!/^v\d+\.\d+$/.test(version)) {
+    throw new Error(`${name} must use the format vXX.0.`);
+  }
+
+  return version;
+}
+
+export const META_GRAPH_API_VERSION = getApiVersion(
+  "META_GRAPH_API_VERSION",
+  "v27.0"
+);
+
+export const META_MARKETING_API_VERSION = getApiVersion(
+  "META_MARKETING_API_VERSION",
+  "v27.0"
+);
+
+export const WHATSAPP_GRAPH_API_VERSION = getApiVersion(
+  "WHATSAPP_GRAPH_API_VERSION",
+  "v27.0"
+);
+
+export const META_GRAPH_BASE_URL =
+  `https://graph.facebook.com/${META_GRAPH_API_VERSION}`;
+
+export const META_MARKETING_BASE_URL =
+  `https://graph.facebook.com/${META_MARKETING_API_VERSION}`;
 
 /** Scopes requested during Facebook Login for Business — kept to the minimum needed. */
 export const META_OAUTH_SCOPES = ["ads_management", "ads_read", "business_management"] as const;

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { META_GRAPH_API_VERSION } from "@/lib/meta/types";
+import { WHATSAPP_GRAPH_API_VERSION } from "@/lib/meta/types";
 
 export class WhatsAppNotConfiguredError extends Error {
   constructor(missing: string) {
@@ -96,7 +96,7 @@ export async function sendWhatsAppMessage(
   }
 
   const response = await fetch(
-    `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${phoneNumberId}/messages`,
+    `https://graph.facebook.com/${WHATSAPP_GRAPH_API_VERSION}/${phoneNumberId}/messages`,
     {
       method: "POST",
       headers: {

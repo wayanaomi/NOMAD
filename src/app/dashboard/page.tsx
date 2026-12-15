@@ -21,6 +21,7 @@ export default async function DashboardOverviewPage() {
     ]);
 
   const metaConnected = metaIntegration?.status === "CONNECTED";
+  const paymentsEnabled = process.env.ENABLE_PAYSTACK === "true";
   const hasActivity = productCount > 0 || campaignCount > 0 || conversationCount > 0;
 
   return (
@@ -47,12 +48,14 @@ export default async function DashboardOverviewPage() {
         </Card>
         <Card>
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-            Verified sales
+            {paymentsEnabled ? "Verified sales" : "Payment tracking"}
           </p>
           <p className="mt-2 text-2xl font-semibold text-ink">
-            {confirmedPurchases._count > 0
-              ? `₦${Number(confirmedPurchases._sum.amount ?? 0).toLocaleString()}`
-              : "—"}
+            {paymentsEnabled
+              ? confirmedPurchases._count > 0
+                ? `₦${Number(confirmedPurchases._sum.amount ?? 0).toLocaleString()}`
+                : "—"
+              : "Not configured"}
           </p>
         </Card>
       </div>

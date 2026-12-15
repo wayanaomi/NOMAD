@@ -34,6 +34,7 @@ export default async function CampaignDetailPage({
   const pause = setCampaignActiveAction.bind(null, campaign.id, false);
   const resume = setCampaignActiveAction.bind(null, campaign.id, true);
   const syncInsights = syncInsightsAction.bind(null, campaign.id);
+  const metaPublishingEnabled = process.env.ENABLE_META_PUBLISHING === "true";
 
   const totals = campaign.insights.reduce(
     (acc, row) => ({
@@ -101,29 +102,35 @@ export default async function CampaignDetailPage({
             <Button type="submit">Approve campaign</Button>
           </form>
         )}
-        {campaign.status === "APPROVED" && (
+        {metaPublishingEnabled && campaign.status === "APPROVED" && (
           <form action={publish}>
             <Button type="submit">Publish to Meta</Button>
           </form>
         )}
-        {campaign.metaCampaignId && campaign.status === "PAUSED" && (
+        {metaPublishingEnabled && campaign.metaCampaignId && campaign.status === "PAUSED" && (
           <form action={resume}>
             <Button type="submit">Resume on Meta</Button>
           </form>
         )}
-        {campaign.metaCampaignId && campaign.status === "ACTIVE" && (
+        {metaPublishingEnabled && campaign.metaCampaignId && campaign.status === "ACTIVE" && (
           <form action={pause}>
             <Button variant="secondary" type="submit">
               Pause on Meta
             </Button>
           </form>
         )}
-        {campaign.metaCampaignId && (
+        {metaPublishingEnabled && campaign.metaCampaignId && (
           <form action={syncInsights}>
             <Button variant="secondary" type="submit">
               Sync performance
             </Button>
           </form>
+        )}
+        {!metaPublishingEnabled && (
+          <p className="w-full rounded-md border border-border bg-surface-muted p-3 text-sm text-ink-muted">
+            Live Meta publishing and performance syncing are currently disabled.
+            Your campaign strategy and approval are preserved.
+          </p>
         )}
       </div>
 
@@ -131,8 +138,7 @@ export default async function CampaignDetailPage({
         <h2 className="text-sm font-semibold text-ink">Performance (last 14 synced days)</h2>
         {campaign.insights.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">
-            No performance data yet. Publish the campaign and sync performance once Meta has
-            delivery data.
+            No performance data is available yet. Performance syncing requires the Meta publishing integration to be enabled.
           </p>
         ) : (
           <>

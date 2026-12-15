@@ -3,11 +3,9 @@ import { requireWorkspace } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   takeOverConversationAction,
   releaseConversationToAIAction,
-  sendHumanReplyAction,
 } from "@/lib/actions/conversation-actions";
 
 export default async function ConversationDetailPage({
@@ -26,7 +24,6 @@ export default async function ConversationDetailPage({
 
   const takeOver = takeOverConversationAction.bind(null, conversation.id);
   const release = releaseConversationToAIAction.bind(null, conversation.id);
-  const sendReply = sendHumanReplyAction.bind(null, conversation.id);
 
   return (
     <div className="max-w-2xl">
@@ -68,15 +65,14 @@ export default async function ConversationDetailPage({
         ))}
       </div>
 
-      <form action={sendReply} className="mt-6 flex gap-2">
-        <Input name="body" placeholder="Send a message as yourself…" />
-        <Button type="submit">Send</Button>
-      </form>
-
       <Card className="mt-6 bg-surface">
-        <p className="text-xs text-ink-muted">
-          Sending a reply here requires WhatsApp Business Platform credentials to be configured
-          (WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID).
+        <p className="text-sm font-medium text-ink">
+          WhatsApp messaging is currently unavailable.
+        </p>
+        <p className="mt-1 text-xs text-ink-muted">
+          Tenant-specific WhatsApp account connections and message routing
+          must be completed before replies can be sent. No messages will be
+          sent from this workspace yet.
         </p>
       </Card>
     </div>

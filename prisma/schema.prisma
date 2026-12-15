@@ -16,45 +16,45 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id                   String   @id @default(cuid())
-  name                 String
-  email                String   @unique
-  passwordHash         String
-  emailVerifiedAt      DateTime?
-  image                String?
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id              String    @id @default(cuid())
+  name            String
+  email           String    @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  image           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  workspace            Workspace?
-  passwordResetTokens  PasswordResetToken[]
+  workspace               Workspace?
+  passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
-  auditLogs            AuditLog[]
+  auditLogs               AuditLog[]
 
   @@index([email])
 }
 
 model PasswordResetToken {
-  id         String   @id @default(cuid())
-  userId     String
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  usedAt     DateTime?
-  createdAt  DateTime @default(now())
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
 model EmailVerificationToken {
-  id         String   @id @default(cuid())
-  userId     String
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  usedAt     DateTime?
-  createdAt  DateTime @default(now())
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -62,14 +62,15 @@ model EmailVerificationToken {
 /// Every user owns exactly one Workspace. All tenant-scoped data hangs off
 /// workspaceId so authorization only ever has to check one relationship.
 model Workspace {
-  id        String   @id @default(cuid())
-  ownerId   String   @unique
-  name      String
-  slug      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                  String    @id @default(cuid())
+  ownerId             String    @unique
+  name                String
+  slug                String    @unique
+  deletionRequestedAt DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  owner             User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner             User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   metaIntegration   MetaIntegration?
   businessProfiles  BusinessProfile[]
   products          Product[]
@@ -96,27 +97,27 @@ enum MetaIntegrationStatus {
 /// One Meta login per workspace. Tokens are AES-256-GCM encrypted at rest by
 /// the service layer before being written here — never stored in plaintext.
 model MetaIntegration {
-  id                    String                 @id @default(cuid())
-  workspaceId           String                 @unique
+  id                    String                @id @default(cuid())
+  workspaceId           String                @unique
   metaUserId            String
   accessTokenCiphertext String
-  tokenType             String                 @default("bearer")
+  tokenType             String                @default("bearer")
   scopes                String[]
   expiresAt             DateTime?
-  status                MetaIntegrationStatus  @default(CONNECTED)
+  status                MetaIntegrationStatus @default(CONNECTED)
   lastSyncedAt          DateTime?
   lastError             String?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
-  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  adAccounts  MetaAdAccount[]
+  workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  adAccounts MetaAdAccount[]
 }
 
 model MetaAdAccount {
   id                String   @id @default(cuid())
   metaIntegrationId String
-  metaAdAccountId   String   // Meta's "act_..." identifier
+  metaAdAccountId   String // Meta's "act_..." identifier
   name              String
   currency          String
   accountStatus     String
@@ -125,7 +126,7 @@ model MetaAdAccount {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  metaIntegration MetaIntegration        @relation(fields: [metaIntegrationId], references: [id], onDelete: Cascade)
+  metaIntegration MetaIntegration       @relation(fields: [metaIntegrationId], references: [id], onDelete: Cascade)
   campaigns       AdvertisingCampaign[]
 
   @@unique([metaIntegrationId, metaAdAccountId])
@@ -178,8 +179,8 @@ model Product {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  workspace       Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  businessProfile BusinessProfile?     @relation(fields: [businessProfileId], references: [id], onDelete: SetNull)
+  workspace       Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile?      @relation(fields: [businessProfileId], references: [id], onDelete: SetNull)
   faqs            ProductFaq[]
   campaigns       AdvertisingCampaign[]
   conversations   Conversation[]
@@ -217,36 +218,36 @@ enum CampaignStatus {
 }
 
 model AdvertisingCampaign {
-  id              String         @id @default(cuid())
-  workspaceId     String
-  productId       String
-  metaAdAccountId String
-  metaCampaignId  String?
-  name            String
-  objective       String
-  status          CampaignStatus @default(DRAFT)
-  dailyBudget     Decimal?       @db.Decimal(14, 2)
-  lifetimeBudget  Decimal?       @db.Decimal(14, 2)
-  currency        String
-  startDate       DateTime?
-  endDate         DateTime?
+  id               String         @id @default(cuid())
+  workspaceId      String
+  productId        String
+  metaAdAccountId  String
+  metaCampaignId   String?
+  name             String
+  objective        String
+  status           CampaignStatus @default(DRAFT)
+  dailyBudget      Decimal?       @db.Decimal(14, 2)
+  lifetimeBudget   Decimal?       @db.Decimal(14, 2)
+  currency         String
+  startDate        DateTime?
+  endDate          DateTime?
   /// Caller-generated key so a retried publish request can never create a
   /// duplicate Meta campaign.
-  idempotencyKey  String         @unique
-  approvedAt      DateTime?
+  idempotencyKey   String         @unique
+  approvedAt       DateTime?
   approvedByUserId String?
-  publishedAt     DateTime?
-  lastSyncedAt    DateTime?
-  lastError       String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  publishedAt      DateTime?
+  lastSyncedAt     DateTime?
+  lastError        String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
-  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  product     Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  adAccount   MetaAdAccount   @relation(fields: [metaAdAccountId], references: [id], onDelete: Restrict)
-  adSets      CampaignAdSet[]
-  insights    CampaignInsight[]
-  purchases   Purchase[]
+  workspace       Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  product         Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  adAccount       MetaAdAccount      @relation(fields: [metaAdAccountId], references: [id], onDelete: Restrict)
+  adSets          CampaignAdSet[]
+  insights        CampaignInsight[]
+  purchases       Purchase[]
   recommendations AIRecommendation[]
 
   @@index([workspaceId])
@@ -254,17 +255,17 @@ model AdvertisingCampaign {
 }
 
 model CampaignAdSet {
-  id                String   @id @default(cuid())
-  campaignId        String
-  metaAdSetId       String?
-  name              String
-  targeting         Json
-  optimizationGoal  String
-  billingEvent      String
-  dailyBudget       Decimal? @db.Decimal(14, 2)
-  status            CampaignStatus @default(DRAFT)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id               String         @id @default(cuid())
+  campaignId       String
+  metaAdSetId      String?
+  name             String
+  targeting        Json
+  optimizationGoal String
+  billingEvent     String
+  dailyBudget      Decimal?       @db.Decimal(14, 2)
+  status           CampaignStatus @default(DRAFT)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   campaign  AdvertisingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   creatives CampaignCreative[]
@@ -285,18 +286,18 @@ enum GeneratedBy {
 }
 
 model CampaignCreative {
-  id            String       @id @default(cuid())
-  adSetId       String
-  type          CreativeType
-  headline      String
-  primaryText   String
-  description   String?
-  callToAction  String
-  mediaUrl      String?
+  id             String       @id @default(cuid())
+  adSetId        String
+  type           CreativeType
+  headline       String
+  primaryText    String
+  description    String?
+  callToAction   String
+  mediaUrl       String?
   metaCreativeId String?
-  generatedBy   GeneratedBy  @default(USER)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  generatedBy    GeneratedBy  @default(USER)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   adSet CampaignAdSet   @relation(fields: [adSetId], references: [id], onDelete: Cascade)
   ads   Advertisement[]
@@ -360,15 +361,15 @@ enum ConversationStatus {
 }
 
 model Conversation {
-  id             String              @id @default(cuid())
-  workspaceId    String
-  productId      String?
-  channel        ConversationChannel @default(WHATSAPP)
-  customerPhone  String
-  status         ConversationStatus  @default(AI_HANDLING)
-  lastMessageAt  DateTime?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  id            String              @id @default(cuid())
+  workspaceId   String
+  productId     String?
+  channel       ConversationChannel @default(WHATSAPP)
+  customerPhone String
+  status        ConversationStatus  @default(AI_HANDLING)
+  lastMessageAt DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
@@ -419,24 +420,24 @@ enum PurchaseStatus {
 }
 
 model Purchase {
-  id                 String          @id @default(cuid())
-  workspaceId        String
-  productId          String
-  campaignId         String?
-  provider           PaymentProvider
+  id                String          @id @default(cuid())
+  workspaceId       String?
+  productId         String?
+  campaignId        String?
+  provider          PaymentProvider
   /// Provider's own event/transaction reference — the idempotency key for webhooks.
-  providerReference  String          @unique
-  amount             Decimal         @db.Decimal(14, 2)
-  currency            String
-  customerEmail      String?
-  customerPhone      String?
-  status             PurchaseStatus  @default(PENDING)
-  confirmedAt        DateTime?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  providerReference String          @unique
+  amount            Decimal         @db.Decimal(14, 2)
+  currency          String
+  customerEmail     String?
+  customerPhone     String?
+  status            PurchaseStatus  @default(PENDING)
+  confirmedAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
-  workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  product   Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  workspace Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  product   Product?             @relation(fields: [productId], references: [id], onDelete: SetNull)
   campaign  AdvertisingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId])
@@ -463,13 +464,13 @@ enum AIRecommendationStatus {
 /// Structured, schema-validated AI output. Never applied to a campaign
 /// without the user explicitly accepting it (status transition to ACCEPTED).
 model AIRecommendation {
-  id          String                  @id @default(cuid())
+  id          String                 @id @default(cuid())
   workspaceId String
   campaignId  String?
   type        AIRecommendationType
   payload     Json
-  status      AIRecommendationStatus  @default(PENDING)
-  createdAt   DateTime                @default(now())
+  status      AIRecommendationStatus @default(PENDING)
+  createdAt   DateTime               @default(now())
 
   workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   campaign  AdvertisingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)

@@ -4,13 +4,25 @@ import { prisma } from "@/lib/db";
 
 export async function requireWorkspace() {
   const session = await auth();
-  if (!session?.user?.id) redirect("/sign-in");
 
-  const workspace = session.user.workspaceId
-    ? await prisma.workspace.findUnique({ where: { id: session.user.workspaceId } })
-    : null;
+  if (!session?.user?.id || !session.user.workspaceId) {
+    redirect("/sign-in");
+  }
 
-  if (!workspace) redirect("/sign-in");
+  const workspace = await prisma.workspace.findFirst({
+    where: {
+      id: session.user.workspaceId,
+      ownerId: session.user.id,
+      deletionRequestedAt: null,
+    },
+  });
 
-  return { userId: session.user.id, workspace };
+  if (!workspace) {
+    redirect("/sign-in");
+  }
+
+  return {
+    userId: session.user.id,
+    workspace,
+  };
 }

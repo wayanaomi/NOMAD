@@ -1,6 +1,7 @@
 import { getAIProvider } from "@/lib/ai";
 import { campaignStrategySchema, type CampaignStrategy } from "@/lib/ai/schemas";
 import { prisma } from "@/lib/db";
+import { lockActiveWorkspace } from "@/lib/services/workspace-lock";
 
 export class AIOutputValidationError extends Error {
   constructor(details: string) {
@@ -97,12 +98,16 @@ export async function generateCampaignStrategy(
     throw new AIOutputValidationError(parsed.error.message);
   }
 
-  await prisma.aIRecommendation.create({
-    data: {
-      workspaceId,
-      type: "STRATEGY",
-      payload: parsed.data,
-    },
+  await prisma.$transaction(async (tx) => {
+    await lockActiveWorkspace(tx, workspaceId);
+
+    await tx.aIRecommendation.create({
+      data: {
+        workspaceId,
+        type: "STRATEGY",
+        payload: parsed.data,
+      },
+    });
   });
 
   return parsed.data;

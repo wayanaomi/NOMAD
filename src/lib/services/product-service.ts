@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { lockActiveWorkspace } from "@/lib/services/workspace-lock";
 
 export const createProductSchema = z.object({
   name: z.string().trim().min(2).max(140),
@@ -15,26 +16,42 @@ export const createProductSchema = z.object({
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
 export async function createProduct(workspaceId: string, input: CreateProductInput) {
-  return prisma.product.create({
-    data: {
-      workspaceId,
-      name: input.name,
-      type: input.type,
-      category: input.category,
-      description: input.description,
-      price: input.price,
-      currency: input.currency ?? "NGN",
-      checkoutUrl: input.checkoutUrl || null,
-      deliveryUrl: input.deliveryUrl || null,
-      status: "DRAFT",
-    },
+  return prisma.$transaction(async (tx) => {
+    await lockActiveWorkspace(tx, workspaceId);
+
+    return tx.product.create({
+      data: {
+        workspaceId,
+        name: input.name,
+        type: input.type,
+        category: input.category,
+        description: input.description,
+        price: input.price,
+        currency: input.currency ?? "NGN",
+        checkoutUrl: input.checkoutUrl || null,
+        deliveryUrl: input.deliveryUrl || null,
+        status: "DRAFT",
+      },
+    });
   });
 }
 
 export async function activateProduct(workspaceId: string, productId: string) {
-  const product = await prisma.product.findFirst({ where: { id: productId, workspaceId } });
-  if (!product) throw new Error("Product not found in this workspace.");
-  return prisma.product.update({ where: { id: productId }, data: { status: "ACTIVE" } });
+  return prisma.$transaction(async (tx) => {
+    await lockActiveWorkspace(tx, workspaceId);
+
+    const product = await tx.product.findFirst({
+      where: { id: productId, workspaceId },
+      select: { id: true },
+    });
+
+    if (!product) throw new Error("Product not found in this workspace.");
+
+    return tx.product.update({
+      where: { id: product.id },
+      data: { status: "ACTIVE" },
+    });
+  });
 }
 
 export async function listWorkspaceProducts(workspaceId: string) {

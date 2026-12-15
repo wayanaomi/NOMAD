@@ -1,10 +1,12 @@
 import {
+  META_GRAPH_API_VERSION,
   META_GRAPH_BASE_URL,
   META_OAUTH_SCOPES,
   MetaNotConfiguredError,
   type MetaOAuthTokenResponse,
 } from "./types";
 import { parseGraphResponse } from "./graph-fetch";
+import { createMetaAppSecretProof } from "./security";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -22,7 +24,7 @@ export function buildMetaAuthorizationUrl(state: string): string {
   const appId = requireEnv("META_APP_ID");
   const redirectUri = requireEnv("META_OAUTH_REDIRECT_URI");
 
-  const url = new URL("https://www.facebook.com/v21.0/dialog/oauth");
+  const url = new URL(`https://www.facebook.com/${META_GRAPH_API_VERSION}/dialog/oauth`);
   url.searchParams.set("client_id", appId);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
@@ -67,6 +69,10 @@ export async function fetchMetaUserId(accessToken: string): Promise<string> {
   const url = new URL(`${META_GRAPH_BASE_URL}/me`);
   url.searchParams.set("fields", "id");
   url.searchParams.set("access_token", accessToken);
+  url.searchParams.set(
+    "appsecret_proof",
+    createMetaAppSecretProof(accessToken)
+  );
 
   const response = await fetch(url.toString());
   const body = await parseGraphResponse<{ id: string }>(response);

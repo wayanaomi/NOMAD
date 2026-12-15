@@ -98,20 +98,34 @@ export async function requestEmailVerification(userId: string) {
 
 export async function verifyEmail(token: string): Promise<boolean> {
   const tokenHash = hashToken(token);
-  const record = await prisma.emailVerificationToken.findUnique({ where: { tokenHash } });
-  if (!record || record.usedAt || record.expiresAt < new Date()) return false;
+  const now = new Date();
 
-  await prisma.$transaction([
-    prisma.emailVerificationToken.update({
-      where: { id: record.id },
-      data: { usedAt: new Date() },
-    }),
-    prisma.user.update({
+  return prisma.$transaction(async (tx) => {
+    const consumed = await tx.emailVerificationToken.updateMany({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (consumed.count !== 1) return false;
+
+    const record = await tx.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+
+    if (!record) return false;
+
+    await tx.user.update({
       where: { id: record.userId },
-      data: { emailVerifiedAt: new Date() },
-    }),
-  ]);
-  return true;
+      data: { emailVerifiedAt: now },
+    });
+
+    return true;
+  });
 }
 
 /** Always resolves without revealing whether the email exists (anti-enumeration). */
@@ -146,16 +160,42 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
 export async function resetPassword(token: string, newPassword: string): Promise<boolean> {
   const tokenHash = hashToken(token);
-  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
-  if (!record || record.usedAt || record.expiresAt < new Date()) return false;
-
+  const now = new Date();
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  await prisma.$transaction([
-    prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-    prisma.auditLog.create({
-      data: { userId: record.userId, action: "PASSWORD_RESET", entityType: "User", entityId: record.userId },
-    }),
-  ]);
-  return true;
+
+  return prisma.$transaction(async (tx) => {
+    const consumed = await tx.passwordResetToken.updateMany({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (consumed.count !== 1) return false;
+
+    const record = await tx.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+
+    if (!record) return false;
+
+    await tx.user.update({
+      where: { id: record.userId },
+      data: { passwordHash },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: record.userId,
+        action: "PASSWORD_RESET",
+        entityType: "User",
+        entityId: record.userId,
+      },
+    });
+
+    return true;
+  });
 }

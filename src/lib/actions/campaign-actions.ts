@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/session";
+import { z } from "zod";
+import { campaignStrategySchema } from "@/lib/ai/schemas";
 import { prisma } from "@/lib/db";
 import {
   generateCampaignStrategy,
@@ -60,19 +62,63 @@ export async function generateStrategyAction(
   }
 }
 
+const campaignFormSchema = z.object({
+  productId: z.string().trim().min(1).max(128),
+  adAccountId: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(2).max(120),
+});
+
 export async function createCampaignFromStrategyAction(formData: FormData) {
   const { workspace } = await requireWorkspace();
-  const productId = String(formData.get("productId"));
-  const adAccountId = String(formData.get("adAccountId"));
-  const name = String(formData.get("name"));
-  const strategy = JSON.parse(String(formData.get("strategy")));
+
+  const readTextField = (field: string): string => {
+    const value = formData.get(field);
+    if (typeof value !== "string") {
+      throw new Error(`Invalid or missing campaign field: ${field}.`);
+    }
+    return value;
+  };
+
+  const formResult = campaignFormSchema.safeParse({
+    productId: readTextField("productId"),
+    adAccountId: readTextField("adAccountId"),
+    name: readTextField("name"),
+  });
+
+  if (!formResult.success) {
+    throw new Error("Campaign details are invalid. Please review the form and try again.");
+  }
+
+  const rawStrategy = readTextField("strategy");
+
+  if (rawStrategy.length === 0 || rawStrategy.length > 50_000) {
+    throw new Error("Campaign strategy is missing or exceeds the allowed size.");
+  }
+
+  let parsedStrategy: unknown;
+
+  try {
+    parsedStrategy = JSON.parse(rawStrategy);
+  } catch {
+    throw new Error("Campaign strategy is not valid JSON. Please generate the strategy again.");
+  }
+
+  const strategyResult = campaignStrategySchema.safeParse(parsedStrategy);
+
+  if (!strategyResult.success) {
+    console.error(
+      "[campaigns] submitted strategy failed validation",
+      strategyResult.error.flatten()
+    );
+    throw new Error("Campaign strategy is invalid or has been modified. Please generate it again.");
+  }
 
   const campaign = await createDraftCampaign({
     workspaceId: workspace.id,
-    productId,
-    metaAdAccountId: adAccountId,
-    name,
-    strategy,
+    productId: formResult.data.productId,
+    metaAdAccountId: formResult.data.adAccountId,
+    name: formResult.data.name,
+    strategy: strategyResult.data,
   });
 
   redirect(`/dashboard/campaigns/${campaign.id}`);
@@ -91,8 +137,8 @@ export async function publishCampaignAction(campaignId: string) {
 }
 
 export async function setCampaignActiveAction(campaignId: string, active: boolean) {
-  const { workspace } = await requireWorkspace();
-  await setCampaignActive(workspace.id, campaignId, active);
+  const { workspace, userId } = await requireWorkspace();
+  await setCampaignActive(workspace.id, campaignId, userId, active);
   revalidatePath(`/dashboard/campaigns/${campaignId}`);
 }
 

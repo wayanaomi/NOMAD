@@ -41,7 +41,13 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-border px-6 py-6 text-center text-xs text-ink-muted">
-        A Chopute product
+        <p>A Chopute product</p>
+        <nav aria-label="Legal" className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link href="/privacy" className="hover:text-ink">Privacy Policy</Link>
+          <Link href="/terms" className="hover:text-ink">Terms of Service</Link>
+          <Link href="/data-deletion" className="hover:text-ink">Data Deletion</Link>
+          <a href="mailto:chopute7@gmail.com" className="hover:text-ink">Contact</a>
+        </nav>
       </footer>
     </div>
   );
