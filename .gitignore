@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Allow the example environment template, never actual secrets
 !.env.example
+
+# Local Prisma schema backup
+/prisma/schema.prisma.backup-admin-subscriptions

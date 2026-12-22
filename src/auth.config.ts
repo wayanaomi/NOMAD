@@ -12,8 +12,11 @@ export const authConfig: NextAuthConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user;
-      const isOnDashboard = request.nextUrl.pathname.startsWith("/dashboard");
-      if (isOnDashboard) return isLoggedIn;
+      const pathname = request.nextUrl.pathname;
+      const isProtectedArea =
+        pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+
+      if (isProtectedArea) return isLoggedIn;
       return true;
     },
     jwt({ token, user }) {
