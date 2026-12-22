@@ -15,6 +15,31 @@ datasource db {
 // Identity & workspace (multi-tenant boundary)
 // ---------------------------------------------------------------------------
 
+enum UserRole {
+  USER
+  SUPER_ADMIN
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum SubscriptionProvider {
+  SELAR
+  MANUAL
+}
+
+enum SubscriptionPaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REFUNDED
+}
+
 model User {
   id              String    @id @default(cuid())
   name            String
@@ -22,6 +47,7 @@ model User {
   passwordHash    String
   emailVerifiedAt DateTime?
   image           String?
+  role            UserRole  @default(USER)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -29,6 +55,8 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   auditLogs               AuditLog[]
+  subscription            Subscription?            @relation("SubscriptionOwner")
+  grantedSubscriptions    Subscription[]           @relation("SubscriptionGrantor")
 
   @@index([email])
 }
@@ -509,6 +537,53 @@ model AIConversationMessage {
   aiConversation AIConversation @relation(fields: [aiConversationId], references: [id], onDelete: Cascade)
 
   @@index([aiConversationId])
+}
+
+// ---------------------------------------------------------------------------
+// NOMAD Premium subscriptions (separate from customer product purchases)
+// ---------------------------------------------------------------------------
+
+model Subscription {
+  id                     String               @id @default(cuid())
+  userId                 String               @unique
+  provider               SubscriptionProvider
+  status                 SubscriptionStatus   @default(PENDING)
+  amount                 Decimal              @default(25000) @db.Decimal(14, 2)
+  currency               String               @default("NGN")
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  cancelAtPeriodEnd      Boolean              @default(false)
+  canceledAt             DateTime?
+  providerSubscriptionId String?              @unique
+  manualGrantReason      String?
+  grantedByUserId        String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  user      User                  @relation("SubscriptionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy User?                 @relation("SubscriptionGrantor", fields: [grantedByUserId], references: [id], onDelete: SetNull)
+  payments  SubscriptionPayment[]
+
+  @@index([status, currentPeriodEnd])
+  @@index([grantedByUserId])
+}
+
+model SubscriptionPayment {
+  id                String                    @id @default(cuid())
+  subscriptionId    String?
+  provider          SubscriptionProvider
+  providerReference String                    @unique
+  amount            Decimal                   @db.Decimal(14, 2)
+  currency          String                    @default("NGN")
+  status            SubscriptionPaymentStatus @default(PENDING)
+  verifiedAt        DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, createdAt])
+  @@index([status])
 }
 
 // ---------------------------------------------------------------------------

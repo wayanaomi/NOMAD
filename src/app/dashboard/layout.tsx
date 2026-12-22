@@ -10,6 +10,7 @@ const navItems = [
   { href: "/dashboard/campaigns", label: "Campaigns" },
   { href: "/dashboard/conversations", label: "Conversations" },
   { href: "/dashboard/analytics", label: "Analytics" },
+  { href: "/dashboard/subscription", label: "Subscription" },
   { href: "/dashboard/settings", label: "Settings" },
 ];
 

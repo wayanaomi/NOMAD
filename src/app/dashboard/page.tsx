@@ -3,9 +3,10 @@ import { requireWorkspace } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { getSubscriptionAccess } from "@/lib/subscription";
 
 export default async function DashboardOverviewPage() {
-  const { workspace } = await requireWorkspace();
+  const { userId, workspace } = await requireWorkspace();
 
   const [metaIntegration, productCount, campaignCount, conversationCount, confirmedPurchases] =
     await Promise.all([
@@ -19,6 +20,8 @@ export default async function DashboardOverviewPage() {
         _count: true,
       }),
     ]);
+
+  const subscriptionAccess = await getSubscriptionAccess(userId);
 
   const metaConnected = metaIntegration?.status === "CONNECTED";
   const paymentsEnabled = process.env.ENABLE_PAYSTACK === "true";
@@ -59,6 +62,27 @@ export default async function DashboardOverviewPage() {
           </p>
         </Card>
       </div>
+
+      <Card className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+              Your subscription
+            </p>
+            <p className="mt-1 text-lg font-semibold text-ink">
+              {subscriptionAccess.hasPremium ? "NOMAD Premium" : "NOMAD Free"}
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {subscriptionAccess.hasPremium
+                ? "Premium access is active on your account."
+                : "Explore the available Premium features and subscription details."}
+            </p>
+          </div>
+          <Link href="/dashboard/subscription">
+            <Button variant="secondary">View subscription</Button>
+          </Link>
+        </div>
+      </Card>
 
       {!metaConnected && (
         <Card className="mt-6 border-accent/30 bg-accent/5">
