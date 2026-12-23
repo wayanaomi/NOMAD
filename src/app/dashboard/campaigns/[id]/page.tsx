@@ -46,8 +46,8 @@ export default async function CampaignDetailPage({
   );
 
   return (
-    <div className="max-w-3xl">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-3xl min-w-0">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold text-ink">{campaign.name}</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -63,7 +63,7 @@ export default async function CampaignDetailPage({
         </p>
       )}
 
-      <Card className="mt-6">
+      <Card className="mt-6 min-w-0 p-4 sm:p-6">
         <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
           Objective &amp; budget
         </p>
@@ -96,7 +96,7 @@ export default async function CampaignDetailPage({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {campaign.status === "DRAFT" && (
           <form action={approve}>
             <Button type="submit">Approve campaign</Button>
@@ -142,7 +142,7 @@ export default async function CampaignDetailPage({
           </p>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-3 gap-4">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               <Card>
                 <p className="text-xs text-ink-muted">Spend</p>
                 <p className="mt-1 text-lg font-semibold text-ink">

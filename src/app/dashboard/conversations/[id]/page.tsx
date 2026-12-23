@@ -26,8 +26,8 @@ export default async function ConversationDetailPage({
   const release = releaseConversationToAIAction.bind(null, conversation.id);
 
   return (
-    <div className="max-w-2xl">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-2xl min-w-0">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold text-ink">{conversation.customerPhone}</h1>
           <p className="mt-1 text-sm text-ink-muted">{conversation.product?.name ?? "—"}</p>
@@ -51,7 +51,7 @@ export default async function ConversationDetailPage({
         {conversation.messages.map((message) => (
           <div
             key={message.id}
-            className={`max-w-[80%] rounded-lg px-4 py-2 text-sm ${
+            className={`max-w-[90%] break-words rounded-lg px-3 py-2 text-sm sm:max-w-[80%] sm:px-4 ${
               message.direction === "INBOUND"
                 ? "bg-surface text-ink"
                 : "ml-auto bg-ink text-paper"
@@ -65,7 +65,7 @@ export default async function ConversationDetailPage({
         ))}
       </div>
 
-      <Card className="mt-6 bg-surface">
+      <Card className="mt-6 min-w-0 bg-surface p-4 sm:p-6">
         <p className="text-sm font-medium text-ink">
           WhatsApp messaging is currently unavailable.
         </p>

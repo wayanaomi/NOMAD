@@ -25,7 +25,7 @@ export function CampaignStrategyForm({
   const strategy = state.strategy;
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="mt-6 min-w-0 space-y-6 sm:mt-8 sm:space-y-8">
       <form action={formAction} className="space-y-4">
         <input type="hidden" name="productId" value={productId} />
         <div>
@@ -58,7 +58,7 @@ export function CampaignStrategyForm({
       </form>
 
       {strategy && (
-        <Card className="space-y-4">
+        <Card className="min-w-0 space-y-4 p-4 sm:p-6">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
               Objective
@@ -91,7 +91,7 @@ export function CampaignStrategyForm({
             </p>
             <div className="mt-2 space-y-3">
               {strategy.adCopyVariations.map((variation, i) => (
-                <div key={i} className="rounded-md border border-border p-3">
+                <div key={i} className="min-w-0 break-words rounded-md border border-border p-3">
                   <p className="text-xs font-medium text-accent">{variation.angle}</p>
                   <p className="mt-1 text-sm font-semibold text-ink">{variation.headline}</p>
                   <p className="text-sm text-ink-muted">{variation.primaryText}</p>
@@ -106,7 +106,7 @@ export function CampaignStrategyForm({
               Connect and select a Meta ad account before creating a campaign draft.
             </p>
           ) : (
-            <form action={createCampaignFromStrategyAction} className="space-y-4 border-t border-border pt-4">
+            <form action={createCampaignFromStrategyAction} className="min-w-0 space-y-4 border-t border-border pt-4">
               <input type="hidden" name="productId" value={productId} />
               <input type="hidden" name="strategy" value={JSON.stringify(strategy)} />
               <div>

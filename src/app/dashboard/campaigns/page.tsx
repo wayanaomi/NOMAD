@@ -13,8 +13,8 @@ export default async function CampaignsPage() {
   });
 
   return (
-    <div className="max-w-3xl">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-3xl min-w-0">
+      <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Campaigns</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -38,7 +38,7 @@ export default async function CampaignsPage() {
         <div className="mt-8 space-y-3">
           {campaigns.map((campaign) => (
             <Link key={campaign.id} href={`/dashboard/campaigns/${campaign.id}`}>
-              <Card className="flex items-center justify-between hover:border-ink/30">
+              <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3 hover:border-ink/30">
                 <div>
                   <p className="text-sm font-medium text-ink">{campaign.name}</p>
                   <p className="text-xs text-ink-muted">{campaign.product.name}</p>

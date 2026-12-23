@@ -22,7 +22,7 @@ export default async function MetaConnectionPage({
   });
 
   return (
-    <div className="max-w-3xl">
+    <div className="w-full max-w-3xl min-w-0">
       <h1 className="text-2xl font-semibold text-ink">Meta connection</h1>
       <p className="mt-1 text-sm text-ink-muted">
         Connect your own Meta account to let Nomad read and publish campaigns on your behalf.
@@ -64,7 +64,7 @@ export default async function MetaConnectionPage({
         </div>
       ) : (
         <div className="mt-6 space-y-6">
-          <Card className="flex items-center justify-between">
+          <Card className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <p className="text-sm font-medium text-ink">Connection status</p>
               <p className="mt-1 text-sm text-ink-muted">
@@ -73,7 +73,7 @@ export default async function MetaConnectionPage({
                   ` · last synced ${integration.lastSyncedAt.toLocaleString()}`}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <form action={syncAdAccountsAction}>
                 <Button variant="secondary" type="submit">
                   Sync ad accounts
@@ -96,7 +96,7 @@ export default async function MetaConnectionPage({
             ) : (
               <div className="mt-3 space-y-3">
                 {integration.adAccounts.map((account) => (
-                  <Card key={account.id} className="flex items-center justify-between">
+                  <Card key={account.id} className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                       <p className="text-sm font-medium text-ink">{account.name}</p>
                       <p className="text-xs text-ink-muted">

@@ -24,7 +24,7 @@ export default async function AnalyticsPage() {
   const hasSalesData = purchaseTotals._count > 0;
 
   return (
-    <div className="max-w-3xl">
+    <div className="w-full max-w-3xl min-w-0">
       <h1 className="text-2xl font-semibold text-ink">Analytics</h1>
       <p className="mt-1 text-sm text-ink-muted">
         Verified figures only — ad spend comes from synced Meta insights, sales come from
@@ -39,20 +39,20 @@ export default async function AnalyticsPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Card>
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4">
+          <Card className="min-w-0 p-4 sm:p-6">
             <p className="text-xs text-ink-muted">Ad spend</p>
             <p className="mt-1 text-xl font-semibold text-ink">
               {hasSpendData ? spend.toLocaleString() : "Not synced yet"}
             </p>
           </Card>
-          <Card>
+          <Card className="min-w-0 p-4 sm:p-6">
             <p className="text-xs text-ink-muted">Verified revenue</p>
             <p className="mt-1 text-xl font-semibold text-ink">
               {hasSalesData ? `₦${revenue.toLocaleString()}` : "No sales yet"}
             </p>
           </Card>
-          <Card>
+          <Card className="min-w-0 p-4 sm:p-6">
             <p className="text-xs text-ink-muted">Cost per acquisition</p>
             <p className="mt-1 text-xl font-semibold text-ink">
               {hasSpendData && hasSalesData

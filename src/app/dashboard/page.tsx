@@ -28,28 +28,28 @@ export default async function DashboardOverviewPage() {
   const hasActivity = productCount > 0 || campaignCount > 0 || conversationCount > 0;
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full max-w-4xl min-w-0">
       <h1 className="text-2xl font-semibold text-ink">Overview</h1>
       <p className="mt-1 text-sm text-ink-muted">
         Your workspace at a glance. Figures only reflect real, confirmed activity.
       </p>
 
-      <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Card>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 sm:grid-cols-4">
+        <Card className="min-w-0 p-4 sm:p-6">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">Products</p>
           <p className="mt-2 text-2xl font-semibold text-ink">{productCount}</p>
         </Card>
-        <Card>
+        <Card className="min-w-0 p-4 sm:p-6">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">Campaigns</p>
           <p className="mt-2 text-2xl font-semibold text-ink">{campaignCount}</p>
         </Card>
-        <Card>
+        <Card className="min-w-0 p-4 sm:p-6">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
             Conversations
           </p>
           <p className="mt-2 text-2xl font-semibold text-ink">{conversationCount}</p>
         </Card>
-        <Card>
+        <Card className="min-w-0 p-4 sm:p-6">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
             {paymentsEnabled ? "Verified sales" : "Payment tracking"}
           </p>
@@ -63,8 +63,8 @@ export default async function DashboardOverviewPage() {
         </Card>
       </div>
 
-      <Card className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="mt-5 p-4 sm:mt-6 sm:p-6">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
               Your subscription
@@ -85,7 +85,7 @@ export default async function DashboardOverviewPage() {
       </Card>
 
       {!metaConnected && (
-        <Card className="mt-6 border-accent/30 bg-accent/5">
+        <Card className="mt-5 min-w-0 border-accent/30 bg-accent/5 p-4 sm:mt-6 sm:p-6">
           <p className="text-sm font-medium text-ink">Connect your Meta account to get started</p>
           <p className="mt-1 text-sm text-ink-muted">
             Advertising features are unavailable until you connect and select a Meta ad account.

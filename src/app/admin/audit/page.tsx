@@ -64,12 +64,12 @@ export default async function AdminAuditPage({ searchParams }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto w-full max-w-7xl min-w-0">
       <div>
         <Link href="/admin" className="text-xs font-medium text-ink-muted hover:text-ink">
           ← Administration
         </Link>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Audit log
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
@@ -78,7 +78,7 @@ export default async function AdminAuditPage({ searchParams }: Props) {
         </p>
       </div>
 
-      <section className="mt-7 grid gap-4 sm:grid-cols-2">
+      <section className="mt-6 grid gap-3 sm:mt-7 sm:grid-cols-2 sm:gap-4">
         <Card>
           <p className="text-xs uppercase tracking-wide text-ink-muted">
             Matching audit records
@@ -95,7 +95,7 @@ export default async function AdminAuditPage({ searchParams }: Props) {
         </Card>
       </section>
 
-      <Card className="mt-6">
+      <Card className="mt-5 min-w-0 p-4 sm:mt-6 sm:p-6">
         <form method="GET" className="flex flex-col gap-3 sm:flex-row">
           <input
             type="search"
@@ -121,7 +121,7 @@ export default async function AdminAuditPage({ searchParams }: Props) {
         </form>
       </Card>
 
-      <Card className="mt-5">
+      <Card className="mt-5 min-w-0 p-4 sm:p-6">
         {logs.length === 0 ? (
           <div className="py-12 text-center">
             <p className="font-medium text-ink">No audit records found</p>
@@ -175,7 +175,7 @@ export default async function AdminAuditPage({ searchParams }: Props) {
                     <summary className="cursor-pointer text-xs font-medium text-ink-muted">
                       View event metadata
                     </summary>
-                    <pre className="mt-2 overflow-x-auto rounded-md bg-surface p-3 text-xs text-ink-muted">
+                    <pre className="mt-2 max-w-full overflow-x-auto rounded-md bg-surface p-3 text-xs text-ink-muted">
                       {JSON.stringify(log.metadata, null, 2)}
                     </pre>
                   </details>
@@ -185,7 +185,7 @@ export default async function AdminAuditPage({ searchParams }: Props) {
           </div>
         )}
 
-        <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-xs text-ink-muted">
             Page {page} of {totalPages}
           </p>

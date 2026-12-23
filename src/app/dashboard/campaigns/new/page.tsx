@@ -22,7 +22,7 @@ export default async function NewCampaignPage({
   });
 
   return (
-    <div className="max-w-2xl">
+    <div className="w-full max-w-2xl min-w-0">
       <h1 className="text-2xl font-semibold text-ink">Build an advertising strategy</h1>
       <p className="mt-1 text-sm text-ink-muted">
         Describe your goal for <strong>{product.name}</strong> in plain language. Nomad will

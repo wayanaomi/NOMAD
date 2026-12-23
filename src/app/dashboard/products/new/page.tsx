@@ -12,7 +12,7 @@ export default function NewProductPage() {
   const [state, formAction] = useActionState(createProductAction, initialState);
 
   return (
-    <div className="max-w-xl">
+    <div className="w-full max-w-xl min-w-0">
       <h1 className="text-2xl font-semibold text-ink">Add a product</h1>
       <p className="mt-1 text-sm text-ink-muted">
         This information grounds both the AI advertising copy and the AI sales agent — be
@@ -51,7 +51,7 @@ export default function NewProductPage() {
             className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="price">Price</Label>
             <Input id="price" name="price" type="number" step="0.01" min="0" />

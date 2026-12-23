@@ -78,7 +78,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
   ).length;
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto w-full max-w-7xl min-w-0">
       <div>
         <Link
           href="/admin"
@@ -86,7 +86,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
         >
           ← Administration
         </Link>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           Premium subscriptions
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
@@ -102,8 +102,8 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
         </div>
       )}
 
-      <section className="mt-7 grid gap-4 sm:grid-cols-3">
-        <Card>
+      <section className="mt-6 grid gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-4">
+        <Card className="p-4 sm:p-6">
           <p className="text-xs uppercase tracking-wide text-ink-muted">
             Subscription records
           </p>
@@ -114,7 +114,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
             Latest 100 records
           </p>
         </Card>
-        <Card>
+        <Card className="p-4 sm:p-6">
           <p className="text-xs uppercase tracking-wide text-ink-muted">
             Active Premium
           </p>
@@ -125,7 +125,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
             Active status and unexpired period
           </p>
         </Card>
-        <Card>
+        <Card className="p-4 sm:p-6">
           <p className="text-xs uppercase tracking-wide text-ink-muted">
             Monthly price
           </p>
@@ -138,7 +138,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
         </Card>
       </section>
 
-      <Card className="mt-6">
+      <Card className="mt-5 min-w-0 p-4 sm:mt-6 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">
           Grant Premium access
         </h2>
@@ -146,14 +146,14 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
           Manual grants require a reason and create no payment or revenue record.
         </p>
 
-        <form action={grantPremium} className="mt-5 grid gap-4 md:grid-cols-2">
+        <form action={grantPremium} className="mt-5 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm font-medium text-ink">
             User account
             <select
               name="userId"
               required
               defaultValue=""
-              className="rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
+              className="w-full min-w-0 rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
             >
               <option value="" disabled>
                 Select an account
@@ -176,7 +176,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
               name="duration"
               required
               defaultValue="30"
-              className="rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
+              className="w-full min-w-0 rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
             >
               <option value="30">30 days</option>
               <option value="90">90 days</option>
@@ -196,7 +196,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
               min="1"
               max="3650"
               placeholder="Only needed for custom duration"
-              className="rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
+              className="w-full min-w-0 rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
             />
           </label>
 
@@ -209,7 +209,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
               maxLength={500}
               rows={3}
               placeholder="Explain why this account is receiving complimentary Premium access."
-              className="rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
+              className="w-full min-w-0 rounded-md border border-border bg-paper px-3 py-2.5 text-sm"
             />
           </label>
 
@@ -217,7 +217,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
             <button
               type="submit"
               disabled={eligibleUsers.length === 0}
-              className="rounded-md bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
+              className="w-full rounded-md bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink/90 disabled:opacity-50 sm:w-auto"
             >
               Grant Premium
             </button>
@@ -225,7 +225,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
         </form>
       </Card>
 
-      <Card className="mt-6">
+      <Card className="mt-5 min-w-0 p-4 sm:mt-6 sm:p-6">
         <h2 className="text-lg font-semibold text-ink">
           Subscription records
         </h2>
@@ -251,7 +251,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
               return (
                 <div
                   key={subscription.id}
-                  className="rounded-lg border border-border p-4"
+                  className="min-w-0 rounded-lg border border-border p-3 sm:p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -351,13 +351,13 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
                           minLength={8}
                           maxLength={500}
                           placeholder="Explain why access is being revoked"
-                          className="rounded-md border border-border bg-paper px-3 py-2 text-sm font-normal"
+                          className="w-full min-w-0 rounded-md border border-border bg-paper px-3 py-2 text-sm font-normal"
                         />
                       </label>
                       <div>
                         <button
                           type="submit"
-                          className="rounded-md border border-danger px-4 py-2 text-xs font-medium text-danger hover:bg-danger/5"
+                          className="w-full rounded-md border border-danger px-4 py-2.5 text-xs font-medium text-danger hover:bg-danger/5 sm:w-auto"
                         >
                           Revoke manual access
                         </button>

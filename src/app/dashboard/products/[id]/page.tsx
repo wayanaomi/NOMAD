@@ -26,8 +26,8 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <div className="max-w-2xl">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-2xl min-w-0">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold text-ink">{product.name}</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -37,7 +37,7 @@ export default async function ProductDetailPage({
         <Badge tone={product.status === "ACTIVE" ? "success" : "default"}>{product.status}</Badge>
       </div>
 
-      <Card className="mt-6">
+      <Card className="mt-6 min-w-0 p-4 sm:p-6">
         <p className="text-sm text-ink">{product.description}</p>
         {product.price && (
           <p className="mt-3 text-sm text-ink-muted">
@@ -45,11 +45,11 @@ export default async function ProductDetailPage({
           </p>
         )}
         {product.checkoutUrl && (
-          <p className="mt-1 text-sm text-ink-muted">Checkout: {product.checkoutUrl}</p>
+          <p className="mt-1 break-all text-sm text-ink-muted">Checkout: {product.checkoutUrl}</p>
         )}
       </Card>
 
-      <div className="mt-6 flex gap-3">
+      <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {product.status === "DRAFT" && (
           <form action={activate}>
             <Button type="submit">Activate product</Button>
@@ -68,7 +68,7 @@ export default async function ProductDetailPage({
           <div className="mt-3 space-y-2">
             {product.campaigns.map((campaign) => (
               <Link key={campaign.id} href={`/dashboard/campaigns/${campaign.id}`}>
-                <Card className="flex items-center justify-between hover:border-ink/30">
+                <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3 hover:border-ink/30">
                   <p className="text-sm font-medium text-ink">{campaign.name}</p>
                   <Badge>{campaign.status}</Badge>
                 </Card>

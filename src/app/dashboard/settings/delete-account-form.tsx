@@ -17,7 +17,7 @@ export function DeleteAccountForm() {
   );
 
   return (
-    <Card className="border-danger/30">
+    <Card className="min-w-0 border-danger/30 p-4 sm:p-6">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-danger">
           Danger zone
@@ -46,7 +46,7 @@ export function DeleteAccountForm() {
         </p>
       </div>
 
-      <form action={formAction} className="mt-6 space-y-4">
+      <form action={formAction} className="mt-6 min-w-0 space-y-4">
         <div>
           <label
             htmlFor="currentPassword"
@@ -100,7 +100,7 @@ export function DeleteAccountForm() {
           </p>
         )}
 
-        <Button type="submit" variant="danger" disabled={pending}>
+        <Button className="w-full sm:w-auto" type="submit" variant="danger" disabled={pending}>
           {pending ? "Deleting account..." : "Permanently delete account"}
         </Button>
       </form>

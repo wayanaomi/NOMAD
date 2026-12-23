@@ -78,13 +78,13 @@ export default async function AdminOverviewPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="mx-auto w-full max-w-7xl min-w-0">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
             NOMAD control centre
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             Administration
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
@@ -96,26 +96,26 @@ export default async function AdminOverviewPage() {
         </p>
       </div>
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         {metrics.map((metric) => (
-          <Card key={metric.label}>
+          <Card key={metric.label} className="p-4 sm:p-6">
             <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
               {metric.label}
             </p>
-            <p className="mt-3 text-3xl font-semibold tracking-tight text-ink">
+            <p className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {metric.value}
             </p>
-            <p className="mt-2 text-xs text-ink-muted">
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
               {metric.description}
             </p>
           </Card>
         ))}
       </section>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <section className="mt-5 grid min-w-0 gap-4 lg:mt-6 lg:grid-cols-3">
+        <Card className="min-w-0 p-4 sm:p-6 lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-ink">
                 Subscription revenue
               </h2>
@@ -126,7 +126,7 @@ export default async function AdminOverviewPage() {
             <Badge tone="success">Verified records</Badge>
           </div>
 
-          <p className="mt-6 text-3xl font-semibold tracking-tight text-ink">
+          <p className="mt-6 break-words text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {naira.format(Number(verifiedPayments._sum.amount ?? 0))}
           </p>
           <p className="mt-2 text-sm text-ink-muted">
@@ -135,11 +135,11 @@ export default async function AdminOverviewPage() {
           </p>
         </Card>
 
-        <Card>
+        <Card className="p-4 sm:p-6">
           <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
             Premium subscription
           </p>
-          <p className="mt-3 text-3xl font-semibold text-ink">
+          <p className="mt-3 text-2xl font-semibold text-ink sm:text-3xl">
             ₦25,000
           </p>
           <p className="mt-2 text-sm text-ink-muted">
@@ -153,9 +153,9 @@ export default async function AdminOverviewPage() {
         </Card>
       </section>
 
-      <section className="mt-6">
-        <Card>
-          <div className="flex items-center justify-between gap-3">
+      <section className="mt-5 sm:mt-6">
+        <Card className="min-w-0 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-ink">
                 Recent platform activity
@@ -177,36 +177,76 @@ export default async function AdminOverviewPage() {
               </p>
             </div>
           ) : (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[600px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border text-xs text-ink-muted">
-                    <th className="pb-3 pr-4 font-medium">Action</th>
-                    <th className="pb-3 pr-4 font-medium">Entity</th>
-                    <th className="pb-3 pr-4 font-medium">Actor</th>
-                    <th className="pb-3 font-medium">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentActivity.map((event) => (
-                    <tr key={event.id} className="border-b border-border last:border-0">
-                      <td className="py-3 pr-4 font-medium text-ink">
-                        {event.action}
-                      </td>
-                      <td className="py-3 pr-4 text-ink-muted">
-                        {event.entityType}
-                      </td>
-                      <td className="py-3 pr-4 text-ink-muted">
-                        {event.user?.email ?? "System / unavailable"}
-                      </td>
-                      <td className="py-3 text-xs text-ink-muted">
-                        {formatDate(event.createdAt)}
-                      </td>
+            <>
+              {/* Mobile activity cards */}
+              <div className="mt-5 space-y-3 md:hidden">
+                {recentActivity.map((event) => (
+                  <article
+                    key={event.id}
+                    className="min-w-0 rounded-lg border border-border p-3"
+                  >
+                    <p className="break-words text-sm font-semibold text-ink">
+                      {event.action}
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-ink-muted">Entity</p>
+                        <p className="mt-1 break-words text-xs text-ink">
+                          {event.entityType}
+                        </p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-ink-muted">Actor</p>
+                        <p className="mt-1 break-all text-xs text-ink">
+                          {event.user?.email ?? "System / unavailable"}
+                        </p>
+                      </div>
+                      <div className="col-span-2">
+                        <p className="text-[11px] text-ink-muted">Date</p>
+                        <p className="mt-1 text-xs text-ink">
+                          {formatDate(event.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Desktop activity table */}
+              <div className="mt-5 hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[600px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-ink-muted">
+                      <th className="pb-3 pr-4 font-medium">Action</th>
+                      <th className="pb-3 pr-4 font-medium">Entity</th>
+                      <th className="pb-3 pr-4 font-medium">Actor</th>
+                      <th className="pb-3 font-medium">Date</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {recentActivity.map((event) => (
+                      <tr
+                        key={event.id}
+                        className="border-b border-border last:border-0"
+                      >
+                        <td className="break-words py-3 pr-4 font-medium text-ink">
+                          {event.action}
+                        </td>
+                        <td className="py-3 pr-4 text-ink-muted">
+                          {event.entityType}
+                        </td>
+                        <td className="break-all py-3 pr-4 text-ink-muted">
+                          {event.user?.email ?? "System / unavailable"}
+                        </td>
+                        <td className="py-3 text-xs text-ink-muted">
+                          {formatDate(event.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Card>
       </section>

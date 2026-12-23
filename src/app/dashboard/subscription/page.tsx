@@ -27,7 +27,7 @@ export default async function SubscriptionPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="w-full max-w-2xl min-w-0 space-y-5 sm:space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-ink">Subscription</h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -35,12 +35,12 @@ export default async function SubscriptionPage() {
         </p>
       </div>
 
-      <Card>
+      <Card className="min-w-0 p-4 sm:p-6">
         <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
           Current plan
         </p>
 
-        <div className="mt-3 flex items-center justify-between gap-4">
+        <div className="mt-3 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-semibold text-ink">
               {hasPremium ? "NOMAD Premium" : "NOMAD Free"}
@@ -58,27 +58,27 @@ export default async function SubscriptionPage() {
         </div>
       </Card>
 
-      <Card>
+      <Card className="min-w-0 p-4 sm:p-6">
         <h2 className="text-sm font-semibold text-ink">
           Subscription details
         </h2>
 
         <dl className="mt-4 space-y-4">
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Subscription status</dt>
             <dd className="text-sm font-medium text-ink">
               {statusLabels[displayStatus] ?? displayStatus}
             </dd>
           </div>
 
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Billing provider</dt>
             <dd className="text-sm font-medium text-ink">
               {subscription?.provider ?? "None"}
             </dd>
           </div>
 
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Subscription amount</dt>
             <dd className="text-sm font-medium text-ink">
               {subscription
@@ -87,14 +87,14 @@ export default async function SubscriptionPage() {
             </dd>
           </div>
 
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Start date</dt>
             <dd className="text-sm font-medium text-ink">
               {formatDate(subscription?.currentPeriodStart)}
             </dd>
           </div>
 
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Expiry date</dt>
             <dd className="text-sm font-medium text-ink">
               {formatDate(subscription?.currentPeriodEnd)}
@@ -123,7 +123,7 @@ export default async function SubscriptionPage() {
       </Card>
 
       {!hasPremium && (
-        <Card>
+        <Card className="min-w-0 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-ink">
             Upgrade to NOMAD Premium
           </h2>
