@@ -36,7 +36,7 @@ export async function startPremiumCheckout() {
   const payment = await prisma.$transaction(async (tx) => {
     // Serialize checkout attempts for this account, including the
     // case where the account does not yet have a subscription row.
-    await tx.$queryRaw`
+    await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtext(${userId}))
     `;
 
