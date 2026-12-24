@@ -16,8 +16,34 @@ export async function getSubscriptionAccess(userId: string) {
       cancelAtPeriodEnd: true,
       canceledAt: true,
       manualGrantReason: true,
+      providerSubscriptionId: true,
+      providerEmailTokenEncrypted: true,
     },
   });
+
+  const canCancelRenewal =
+    subscription?.provider === "PAYSTACK" &&
+    subscription.status === "ACTIVE" &&
+    subscription.currentPeriodEnd !== null &&
+    subscription.currentPeriodEnd > new Date() &&
+    !subscription.cancelAtPeriodEnd &&
+    Boolean(subscription.providerSubscriptionId) &&
+    Boolean(subscription.providerEmailTokenEncrypted);
+
+  const publicSubscription = subscription
+    ? {
+        id: subscription.id,
+        provider: subscription.provider,
+        status: subscription.status,
+        amount: subscription.amount,
+        currency: subscription.currency,
+        currentPeriodStart: subscription.currentPeriodStart,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        canceledAt: subscription.canceledAt,
+        manualGrantReason: subscription.manualGrantReason,
+      }
+    : null;
 
   const now = new Date();
 
@@ -39,9 +65,10 @@ export async function getSubscriptionAccess(userId: string) {
   }
 
   return {
-    subscription,
+    subscription: publicSubscription,
     hasPremium,
     displayStatus,
+    canCancelRenewal,
   };
 }
 

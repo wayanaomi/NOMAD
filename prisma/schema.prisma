@@ -30,6 +30,7 @@ enum SubscriptionStatus {
 
 enum SubscriptionProvider {
   SELAR
+  PAYSTACK
   MANUAL
 }
 
@@ -554,8 +555,9 @@ model Subscription {
   currentPeriodEnd       DateTime?
   cancelAtPeriodEnd      Boolean              @default(false)
   canceledAt             DateTime?
-  providerSubscriptionId String?              @unique
-  manualGrantReason      String?
+  providerSubscriptionId       String?              @unique
+  providerEmailTokenEncrypted  String?
+  manualGrantReason            String?
   grantedByUserId        String?
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
