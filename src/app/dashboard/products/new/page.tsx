@@ -62,6 +62,11 @@ export default function NewProductPage() {
           </div>
         </div>
         <div>
+          <Label htmlFor="imageUrl">Product image URL (optional, HTTPS recommended)</Label>
+          <Input id="imageUrl" name="imageUrl" type="url" placeholder="https://..." />
+          <p className="mt-1 text-xs text-ink-muted">This image will be used by default for generated ad variations. You can replace it per variation later.</p>
+        </div>
+        <div>
           <Label htmlFor="checkoutUrl">Checkout link (optional)</Label>
           <Input id="checkoutUrl" name="checkoutUrl" type="url" placeholder="https://" />
         </div>

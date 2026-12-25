@@ -11,6 +11,7 @@ export const createProductSchema = z.object({
   currency: z.string().trim().length(3).optional(),
   checkoutUrl: z.string().trim().url().optional().or(z.literal("")),
   deliveryUrl: z.string().trim().url().optional().or(z.literal("")),
+  imageUrl: z.string().trim().url().optional().or(z.literal("")),
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
@@ -30,6 +31,7 @@ export async function createProduct(workspaceId: string, input: CreateProductInp
         currency: input.currency ?? "NGN",
         checkoutUrl: input.checkoutUrl || null,
         deliveryUrl: input.deliveryUrl || null,
+        imageUrl: input.imageUrl || null,
         status: "DRAFT",
       },
     });

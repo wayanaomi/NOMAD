@@ -164,3 +164,30 @@ export async function getCampaignInsights(
 
   return body.data;
 }
+
+
+export interface MetaPageDTO { id: string; name: string; category?: string; access_token: string }
+
+export async function listManagedPages(accessToken: string): Promise<MetaPageDTO[]> {
+  const url = graphUrl("/me/accounts", { fields: "id,name,category,access_token", limit: "100", ...authParams(accessToken) });
+  const body = await parseGraphResponse<{ data: MetaPageDTO[] }>(await fetch(url.toString()));
+  return body.data ?? [];
+}
+
+export async function createMetaAdCreative(accessToken: string, input: { adAccountId: string; name: string; pageId: string; imageUrl: string; link: string; message: string; headline: string; description?: string; callToAction: string }): Promise<{ id: string }> {
+  const url = graphUrl(`/${input.adAccountId}/adcreatives`);
+  const response = await fetch(url.toString(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+    name: input.name,
+    object_story_spec: { page_id: input.pageId, link_data: { link: input.link, image_url: input.imageUrl, message: input.message, name: input.headline, description: input.description ?? "", call_to_action: { type: input.callToAction, value: { link: input.link } } } },
+    ...authParams(accessToken),
+  }) });
+  return parseGraphResponse<{ id: string }>(response);
+}
+
+export async function createMetaAd(accessToken: string, input: { adAccountId: string; adSetId: string; creativeId: string; name: string }): Promise<{ id: string }> {
+  const url = graphUrl(`/${input.adAccountId}/ads`);
+  const response = await fetch(url.toString(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+    name: input.name, adset_id: input.adSetId, creative: { creative_id: input.creativeId }, status: "PAUSED", ...authParams(accessToken),
+  }) });
+  return parseGraphResponse<{ id: string }>(response);
+}

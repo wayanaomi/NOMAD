@@ -6,6 +6,7 @@ import {
   selectAdAccount,
   disconnectMetaAccount,
   syncAdAccounts,
+  selectMetaPage,
 } from "@/lib/services/meta-service";
 
 export async function selectAdAccountAction(formData: FormData) {
@@ -24,5 +25,12 @@ export async function disconnectMetaAction() {
 export async function syncAdAccountsAction() {
   const { workspace } = await requireWorkspace();
   await syncAdAccounts(workspace.id);
+  revalidatePath("/dashboard/meta");
+}
+
+export async function selectMetaPageAction(formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  const pageId = String(formData.get("pageId"));
+  await selectMetaPage(workspace.id, pageId);
   revalidatePath("/dashboard/meta");
 }

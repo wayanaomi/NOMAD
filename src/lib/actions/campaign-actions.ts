@@ -147,3 +147,24 @@ export async function syncInsightsAction(campaignId: string) {
   await syncCampaignInsights(workspace.id, campaignId);
   revalidatePath(`/dashboard/campaigns/${campaignId}`);
 }
+
+
+export async function updateCreativeImageAction(creativeId: string, formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  const imageUrl = String(formData.get("imageUrl") ?? "").trim();
+  if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 2048)) {
+    throw new Error("Enter a valid public HTTPS image URL (maximum 2048 characters).");
+  }
+
+  const creative = await prisma.campaignCreative.findFirst({
+    where: { id: creativeId, adSet: { campaign: { workspaceId: workspace.id } } },
+    select: { id: true, adSet: { select: { campaignId: true, campaign: { select: { status: true } } } } },
+  });
+  if (!creative) throw new Error("Creative not found.");
+  if (!["DRAFT", "APPROVED", "FAILED"].includes(creative.adSet.campaign.status)) {
+    throw new Error("Creative images cannot be changed after publishing has started.");
+  }
+
+  await prisma.campaignCreative.update({ where: { id: creative.id }, data: { mediaUrl: imageUrl || null } });
+  revalidatePath(`/dashboard/campaigns/${creative.adSet.campaignId}`);
+}

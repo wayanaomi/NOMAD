@@ -30,7 +30,7 @@ export const META_MARKETING_BASE_URL =
   `https://graph.facebook.com/${META_MARKETING_API_VERSION}`;
 
 /** Scopes requested during Facebook Login for Business — kept to the minimum needed. */
-export const META_OAUTH_SCOPES = ["ads_management", "ads_read", "business_management"] as const;
+export const META_OAUTH_SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads"] as const;
 
 export class MetaApiError extends Error {
   constructor(

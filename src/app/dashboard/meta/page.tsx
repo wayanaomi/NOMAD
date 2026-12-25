@@ -6,6 +6,7 @@ import {
   selectAdAccountAction,
   disconnectMetaAction,
   syncAdAccountsAction,
+  selectMetaPageAction,
 } from "@/lib/actions/meta-actions";
 
 export default async function MetaConnectionPage({
@@ -18,7 +19,7 @@ export default async function MetaConnectionPage({
 
   const integration = await prisma.metaIntegration.findUnique({
     where: { workspaceId: workspace.id },
-    include: { adAccounts: true },
+    include: { adAccounts: true, pages: true },
   });
 
   return (
@@ -54,7 +55,7 @@ export default async function MetaConnectionPage({
         <div className="mt-6">
           <EmptyState
             title="No Meta account connected"
-            description="You'll be redirected to Meta to log in and grant advertising permissions. Nomad only requests ads_management, ads_read, and business_management."
+            description="You'll be redirected to Meta to log in and grant advertising permissions. Nomad requests advertising and Page permissions required to prepare and publish ads."
             action={
               <a href="/api/meta/oauth/start">
                 <Button>Connect Meta account</Button>
@@ -113,6 +114,22 @@ export default async function MetaConnectionPage({
                         </Button>
                       </form>
                     )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Facebook Pages</h2>
+            {integration.pages.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-muted">No Pages were returned. Reconnect Meta and grant Page permissions, then sync again.</p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {integration.pages.map((page) => (
+                  <Card key={page.id} className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                    <div><p className="text-sm font-medium text-ink">{page.name}</p><p className="text-xs text-ink-muted">{page.category ?? "Facebook Page"}</p></div>
+                    {page.isSelected ? <Badge tone="success">Selected</Badge> : <form action={selectMetaPageAction}><input type="hidden" name="pageId" value={page.id} /><Button variant="secondary" type="submit">Select Page</Button></form>}
                   </Card>
                 ))}
               </div>

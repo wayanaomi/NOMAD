@@ -7,7 +7,7 @@ import {
   exchangeForLongLivedToken,
   fetchMetaUserId,
 } from "@/lib/meta/oauth";
-import { listAdAccounts } from "@/lib/meta/client";
+import { listAdAccounts, listManagedPages } from "@/lib/meta/client";
 
 export class WorkspaceAuthorizationError extends Error {
   constructor() {
@@ -42,6 +42,7 @@ export async function connectMetaAccount(
 
   const metaUserId = await fetchMetaUserId(longLived.access_token);
   const accounts = await listAdAccounts(longLived.access_token);
+  const pages = await listManagedPages(longLived.access_token);
 
   const expiresAt =
     typeof longLived.expires_in === "number" &&
@@ -74,7 +75,7 @@ export async function connectMetaAccount(
           metaUserId,
           accessTokenCiphertext: encryptedToken,
           tokenType: longLived.token_type,
-          scopes: ["ads_management", "ads_read", "business_management"],
+          scopes: ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads"],
           expiresAt,
           status: "CONNECTED",
           lastSyncedAt: syncedAt,
@@ -90,6 +91,14 @@ export async function connectMetaAccount(
           lastError: null,
         },
       });
+
+      for (const page of pages) {
+        await tx.metaPage.upsert({
+          where: { metaIntegrationId_metaPageId: { metaIntegrationId: integration.id, metaPageId: page.id } },
+          create: { metaIntegrationId: integration.id, metaPageId: page.id, name: page.name, category: page.category, accessTokenCiphertext: encryptSecret(page.access_token) },
+          update: { name: page.name, category: page.category, accessTokenCiphertext: encryptSecret(page.access_token) },
+        });
+      }
 
       for (const account of accounts) {
         await tx.metaAdAccount.upsert({
@@ -126,6 +135,7 @@ export async function connectMetaAccount(
           metadata: {
             metaUserId,
             discoveredAdAccountCount: accounts.length,
+            discoveredPageCount: pages.length,
           },
         },
       });
@@ -292,6 +302,25 @@ export async function selectAdAccount(
       data: { isSelected: true },
     });
   });
+}
+
+
+export async function selectMetaPage(workspaceId: string, pageId: string) {
+  await prisma.$transaction(async (tx) => {
+    await lockActiveWorkspace(tx, workspaceId);
+    const integration = await tx.metaIntegration.findUnique({ where: { workspaceId }, select: { id: true } });
+    if (!integration) throw new Error("No Meta integration found for this workspace.");
+    const page = await tx.metaPage.findFirst({ where: { id: pageId, metaIntegrationId: integration.id }, select: { id: true } });
+    if (!page) throw new WorkspaceAuthorizationError();
+    await tx.metaPage.updateMany({ where: { metaIntegrationId: integration.id }, data: { isSelected: false } });
+    await tx.metaPage.update({ where: { id: page.id }, data: { isSelected: true } });
+  });
+}
+
+export async function getSelectedMetaPageToken(workspaceId: string): Promise<{ pageId: string; token: string }> {
+  const page = await prisma.metaPage.findFirst({ where: { metaIntegration: { workspaceId }, isSelected: true } });
+  if (!page) throw new Error("Select a Facebook Page in Meta connection settings before publishing.");
+  return { pageId: page.metaPageId, token: decryptSecret(page.accessTokenCiphertext) };
 }
 
 export async function disconnectMetaAccount(workspaceId: string) {

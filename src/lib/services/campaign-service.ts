@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { lockActiveWorkspace } from "@/lib/services/workspace-lock";
-import { getDecryptedToken } from "@/lib/services/meta-service";
+import { getDecryptedToken, getSelectedMetaPageToken } from "@/lib/services/meta-service";
 import {
   createMetaCampaign,
   createMetaAdSet,
   updateMetaCampaignStatus,
   getCampaignInsights,
+  createMetaAdCreative,
+  createMetaAd,
 } from "@/lib/meta/client";
 import type { CampaignStrategy } from "@/lib/ai/schemas";
+import { resolveMetaAudienceTargeting } from "@/lib/meta/targeting";
 
 export class CampaignAuthorizationError extends Error {
   constructor() {
@@ -44,7 +47,7 @@ export async function createDraftCampaign(input: CreateDraftCampaignInput) {
         id: input.productId,
         workspaceId: input.workspaceId,
       },
-      select: { id: true },
+      select: { id: true, imageUrl: true },
     });
 
     if (!product) throw new CampaignAuthorizationError();
@@ -82,6 +85,7 @@ export async function createDraftCampaign(input: CreateDraftCampaignInput) {
                 primaryText: variation.primaryText,
                 description: variation.description,
                 callToAction: variation.callToAction,
+                mediaUrl: product.imageUrl,
                 generatedBy: "AI" as const,
               })),
             },
@@ -145,6 +149,7 @@ export async function publishCampaign(workspaceId: string, campaignId: string) {
     where: { id: campaignId, workspaceId },
     include: {
       adAccount: { include: { metaIntegration: true } },
+      product: true,
       adSets: { include: { creatives: true } },
     },
   });
@@ -153,7 +158,7 @@ export async function publishCampaign(workspaceId: string, campaignId: string) {
 
   // A fully published campaign is already complete.
   if (campaign.status === "PAUSED" && campaign.metaCampaignId) {
-    if (campaign.adSets.every((adSet) => adSet.metaAdSetId)) {
+    if (campaign.adSets.every((adSet) => adSet.metaAdSetId && adSet.creatives.every((creative) => creative.metaCreativeId && creative.metaAdId))) {
       return campaign;
     }
 
@@ -203,6 +208,37 @@ export async function publishCampaign(workspaceId: string, campaignId: string) {
 
   try {
     const accessToken = await getDecryptedToken(workspaceId);
+    const selectedPage = await getSelectedMetaPageToken(workspaceId);
+    if (!campaign.product.checkoutUrl) throw new Error("Add a product checkout URL before publishing ads.");
+    if (!campaign.adSets.length) throw new Error("Campaign has no ad sets.");
+    const resolvedTargetingByAdSet = new Map<string, Record<string, unknown>>();
+    for (const adSet of campaign.adSets) {
+      const storedTargeting = adSet.targeting as Record<string, unknown>;
+      const resolvedTargeting = storedTargeting.geo_locations
+        ? storedTargeting
+        : await resolveMetaAudienceTargeting(accessToken, {
+            locations: Array.isArray(storedTargeting.locations) ? storedTargeting.locations.map(String) : [],
+            ageMin: typeof storedTargeting.ageMin === "number" ? storedTargeting.ageMin : undefined,
+            ageMax: typeof storedTargeting.ageMax === "number" ? storedTargeting.ageMax : undefined,
+            interests: Array.isArray(storedTargeting.interests) ? storedTargeting.interests.map(String) : [],
+            behaviors: Array.isArray(storedTargeting.behaviors) ? storedTargeting.behaviors.map(String) : [],
+            exclusions: Array.isArray(storedTargeting.exclusions) ? storedTargeting.exclusions.map(String) : [],
+          });
+      resolvedTargetingByAdSet.set(adSet.id, resolvedTargeting);
+      if (!resolvedTargeting.geo_locations || typeof resolvedTargeting.geo_locations !== "object") {
+        throw new Error("Meta audience targeting could not be resolved. Review the location, interests and behaviors before publishing.");
+      }
+      await prisma.campaignAdSet.update({
+        where: { id: adSet.id },
+        data: { targeting: resolvedTargeting as object },
+      });
+      if (!adSet.dailyBudget || Number(adSet.dailyBudget) <= 0) throw new Error("Every ad set must have a positive daily budget.");
+      if (!adSet.creatives.length) throw new Error("Every ad set must contain at least one creative.");
+      for (const creative of adSet.creatives) {
+        if (!creative.mediaUrl) throw new Error(`Creative \"${creative.headline}\" has no image. Add a product image or set an image for this variation.`);
+        if (!/^https:\/\//i.test(creative.mediaUrl)) throw new Error("Ad images must use a public HTTPS URL.");
+      }
+    }
 
     // Create the remote campaign only when no confirmed Meta ID exists.
     if (!metaCampaignId) {
@@ -249,7 +285,7 @@ export async function publishCampaign(workspaceId: string, campaignId: string) {
         dailyBudgetMinorUnits: Math.round(Number(adSet.dailyBudget ?? 0) * 100),
         billingEvent: adSet.billingEvent,
         optimizationGoal: adSet.optimizationGoal,
-        targeting: adSet.targeting as Record<string, unknown>,
+        targeting: resolvedTargetingByAdSet.get(adSet.id) ?? (adSet.targeting as Record<string, unknown>),
         status: "PAUSED",
       });
 
@@ -270,6 +306,57 @@ export async function publishCampaign(workspaceId: string, campaignId: string) {
           throw new Error("Could not safely save the Meta ad-set ID.");
         }
       });
+    }
+
+
+    // Reload persisted Meta IDs after creating ad sets. The original campaign
+    // object is a snapshot and does not receive IDs written by the loop above.
+    const persistedAdSets = await prisma.campaignAdSet.findMany({
+      where: { campaignId },
+      include: { creatives: true },
+      orderBy: { createdAt: "asc" },
+    });
+
+    for (const adSet of persistedAdSets) {
+      if (!adSet.metaAdSetId) throw new Error("Ad set creation is incomplete; reconcile before continuing.");
+      for (const creative of adSet.creatives) {
+        if (creative.metaCreativeId && creative.metaAdId) continue;
+        if (creative.metaCreativeId && !creative.metaAdId) throw new Error("A creative exists in Meta but its ad ID is missing. Manual reconciliation is required; refusing to create a duplicate ad.");
+        const metaCreative = await createMetaAdCreative(selectedPage.token, {
+          adAccountId: campaign.adAccount.metaAdAccountId,
+          name: `${campaign.name} - ${creative.headline}`.slice(0, 200),
+          pageId: selectedPage.pageId,
+          imageUrl: creative.mediaUrl!,
+          link: campaign.product.checkoutUrl!,
+          message: creative.primaryText,
+          headline: creative.headline,
+          description: creative.description ?? undefined,
+          callToAction: creative.callToAction.toUpperCase().replace(/[^A-Z_]/g, "_").slice(0, 40),
+        });
+        await prisma.campaignCreative.update({ where: { id: creative.id }, data: { metaCreativeId: metaCreative.id } });
+        const metaAd = await createMetaAd(accessToken, { adAccountId: campaign.adAccount.metaAdAccountId, adSetId: adSet.metaAdSetId!, creativeId: metaCreative.id, name: `${campaign.name} - ${creative.headline}`.slice(0, 200) });
+        await prisma.campaignCreative.update({ where: { id: creative.id }, data: { metaAdId: metaAd.id } });
+        const existingAd = await prisma.advertisement.findFirst({
+          where: { creativeId: creative.id },
+          select: { id: true },
+        });
+        if (existingAd) {
+          await prisma.advertisement.update({
+            where: { id: existingAd.id },
+            data: { metaAdId: metaAd.id, status: "PAUSED" },
+          });
+        } else {
+          await prisma.advertisement.create({
+            data: {
+              adSetId: adSet.id,
+              creativeId: creative.id,
+              metaAdId: metaAd.id,
+              name: `${campaign.name} - ${creative.headline}`.slice(0, 200),
+              status: "PAUSED",
+            },
+          });
+        }
+      }
     }
 
     const updated = await prisma.$transaction(async (tx) => {

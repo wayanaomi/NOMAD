@@ -21,6 +21,7 @@ export async function createProductAction(
     currency: formData.get("currency") || undefined,
     checkoutUrl: formData.get("checkoutUrl") || "",
     deliveryUrl: formData.get("deliveryUrl") || "",
+    imageUrl: formData.get("imageUrl") || "",
   });
 
   if (!parsed.success) {

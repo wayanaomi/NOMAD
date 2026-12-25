@@ -147,6 +147,24 @@ model MetaIntegration {
 
   workspace  Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   adAccounts MetaAdAccount[]
+  pages      MetaPage[]
+}
+
+model MetaPage {
+  id                String   @id @default(cuid())
+  metaIntegrationId String
+  metaPageId        String
+  name              String
+  category          String?
+  accessTokenCiphertext String
+  isSelected        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  metaIntegration MetaIntegration @relation(fields: [metaIntegrationId], references: [id], onDelete: Cascade)
+
+  @@unique([metaIntegrationId, metaPageId])
+  @@index([metaIntegrationId])
 }
 
 model MetaAdAccount {
@@ -210,6 +228,7 @@ model Product {
   currency          String?
   checkoutUrl       String?
   deliveryUrl       String?
+  imageUrl          String?
   status            ProductStatus @default(DRAFT)
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
@@ -330,6 +349,7 @@ model CampaignCreative {
   callToAction   String
   mediaUrl       String?
   metaCreativeId String?
+  metaAdId       String?
   generatedBy    GeneratedBy  @default(USER)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt

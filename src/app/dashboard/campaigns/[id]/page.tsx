@@ -8,6 +8,7 @@ import {
   publishCampaignAction,
   setCampaignActiveAction,
   syncInsightsAction,
+  updateCreativeImageAction,
 } from "@/lib/actions/campaign-actions";
 
 export default async function CampaignDetailPage({
@@ -88,6 +89,23 @@ export default async function CampaignDetailPage({
                     <p className="text-sm font-semibold text-ink">{creative.headline}</p>
                     <p className="text-sm text-ink-muted">{creative.primaryText}</p>
                     <p className="mt-1 text-xs text-ink-muted">CTA: {creative.callToAction}</p>
+                    {creative.mediaUrl && (
+                      <p className="mt-1 break-all text-xs text-ink-muted">Image: {creative.mediaUrl}</p>
+                    )}
+                    {(campaign.status === "DRAFT" || campaign.status === "APPROVED" || campaign.status === "FAILED") && (
+                      <form action={updateCreativeImageAction.bind(null, creative.id)} className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <label className="sr-only" htmlFor={`creative-image-${creative.id}`}>Creative image URL</label>
+                        <input
+                          id={`creative-image-${creative.id}`}
+                          name="imageUrl"
+                          type="url"
+                          defaultValue={creative.mediaUrl ?? ""}
+                          placeholder="https://your-public-image-url.jpg"
+                          className="min-w-0 flex-1 rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink"
+                        />
+                        <Button type="submit" variant="secondary">Save image</Button>
+                      </form>
+                    )}
                   </div>
                 ))}
               </div>
