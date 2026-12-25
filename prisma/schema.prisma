@@ -34,6 +34,12 @@ enum SubscriptionProvider {
   MANUAL
 }
 
+enum PremiumPaymentMode {
+  TEST
+  LIVE
+  MANUAL
+}
+
 enum SubscriptionPaymentStatus {
   PENDING
   VERIFIED
@@ -56,7 +62,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   auditLogs               AuditLog[]
-  subscription            Subscription?            @relation("SubscriptionOwner")
+  subscriptions           Subscription[]           @relation("SubscriptionOwner")
   grantedSubscriptions    Subscription[]           @relation("SubscriptionGrantor")
 
   @@index([email])
@@ -546,8 +552,9 @@ model AIConversationMessage {
 
 model Subscription {
   id                     String               @id @default(cuid())
-  userId                 String               @unique
+  userId                 String
   provider               SubscriptionProvider
+  paymentMode            PremiumPaymentMode  @default(TEST)
   status                 SubscriptionStatus   @default(PENDING)
   amount                 Decimal              @default(25000) @db.Decimal(14, 2)
   currency               String               @default("NGN")
@@ -566,6 +573,7 @@ model Subscription {
   grantedBy User?                 @relation("SubscriptionGrantor", fields: [grantedByUserId], references: [id], onDelete: SetNull)
   payments  SubscriptionPayment[]
 
+  @@index([userId, createdAt])
   @@index([status, currentPeriodEnd])
   @@index([grantedByUserId])
 }
@@ -574,6 +582,7 @@ model SubscriptionPayment {
   id                String                    @id @default(cuid())
   subscriptionId    String?
   provider          SubscriptionProvider
+  paymentMode       PremiumPaymentMode       @default(TEST)
   providerReference String                    @unique
   amount            Decimal                   @db.Decimal(14, 2)
   currency          String                    @default("NGN")

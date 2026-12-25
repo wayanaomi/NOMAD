@@ -15,6 +15,7 @@ import { decryptSecret } from "@/lib/crypto";
 import {
   disablePaystackSubscription,
   initializePaystackTransaction,
+  getPremiumPaymentMode,
 } from "@/lib/payments/paystack";
 
 export async function startPremiumCheckout() {
@@ -22,6 +23,7 @@ export async function startPremiumCheckout() {
     throw new Error("NOMAD Premium checkout is temporarily unavailable.");
   }
 
+  const mode = getPremiumPaymentMode();
   const { userId } = await requireWorkspace();
 
   const user = await prisma.user.findUnique({
@@ -40,18 +42,15 @@ export async function startPremiumCheckout() {
       SELECT pg_advisory_xact_lock(hashtext(${userId}))
     `;
 
-    const existing = await tx.subscription.findUnique({
-      where: { userId },
+    const manualAccess = await tx.subscription.findFirst({
+      where: { userId, provider: SubscriptionProvider.MANUAL, status: SubscriptionStatus.ACTIVE, currentPeriodEnd: { gt: new Date() } },
     });
+    if (manualAccess) throw new Error("Your account already has active Premium access.");
 
-    if (
-      existing &&
-      existing.provider !== SubscriptionProvider.PAYSTACK
-    ) {
-      throw new Error(
-        "This account already has a subscription managed by another provider."
-      );
-    }
+    const existing = await tx.subscription.findFirst({
+      where: { userId, provider: SubscriptionProvider.PAYSTACK, paymentMode: mode },
+      orderBy: { createdAt: "desc" },
+    });
 
     if (
       existing?.status === SubscriptionStatus.ACTIVE &&
@@ -73,6 +72,7 @@ export async function startPremiumCheckout() {
       where: {
         subscription: { userId },
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
         status: SubscriptionPaymentStatus.PENDING,
       },
       select: { id: true },
@@ -90,6 +90,7 @@ export async function startPremiumCheckout() {
           data: {
             userId,
             provider: SubscriptionProvider.PAYSTACK,
+            paymentMode: mode,
             status: SubscriptionStatus.PENDING,
             amount: 25000,
             currency: "NGN",
@@ -112,6 +113,7 @@ export async function startPremiumCheckout() {
       data: {
         subscriptionId: subscription.id,
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
         providerReference: reference,
         amount: 25000,
         currency: "NGN",
@@ -139,6 +141,7 @@ export async function startPremiumCheckout() {
 
   try {
     const checkout = await initializePaystackTransaction({
+      mode,
       email: user.email,
       reference,
       callbackUrl,
@@ -183,8 +186,9 @@ export async function startPremiumCheckout() {
 export async function cancelPremiumRenewal() {
   const { userId, workspace } = await requireWorkspace();
 
-  const subscription = await prisma.subscription.findUnique({
-    where: { userId },
+  const subscription = await prisma.subscription.findFirst({
+    where: { userId, provider: SubscriptionProvider.PAYSTACK, paymentMode: "LIVE" },
+    orderBy: { createdAt: "desc" },
   });
 
   if (
@@ -220,6 +224,7 @@ export async function cancelPremiumRenewal() {
   await disablePaystackSubscription({
     code: subscription.providerSubscriptionId,
     token: emailToken,
+    mode: subscription.paymentMode === "LIVE" ? "LIVE" : "TEST",
   });
 
   await prisma.$transaction(async (tx) => {

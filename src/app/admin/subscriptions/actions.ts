@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { SubscriptionProvider, SubscriptionStatus } from "@prisma/client";
+import { PremiumPaymentMode, SubscriptionProvider, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSuperAdmin } from "@/lib/admin";
 
@@ -45,15 +45,15 @@ export async function grantPremium(formData: FormData) {
 
     if (!user) throw new Error("User not found.");
 
-    const existing = await tx.subscription.findUnique({
-      where: { userId },
+    const liveProviderAccess = await tx.subscription.findFirst({
+      where: { userId, provider: SubscriptionProvider.PAYSTACK, paymentMode: PremiumPaymentMode.LIVE, status: SubscriptionStatus.ACTIVE, currentPeriodEnd: { gt: now } },
     });
+    if (liveProviderAccess) throw new Error("This account already has active Live Premium billing.");
 
-    if (existing && existing.provider !== SubscriptionProvider.MANUAL) {
-      throw new Error(
-        "This account has a provider-managed subscription. Its billing relationship cannot be replaced by a manual grant."
-      );
-    }
+    const existing = await tx.subscription.findFirst({
+      where: { userId, provider: SubscriptionProvider.MANUAL },
+      orderBy: { createdAt: "desc" },
+    });
 
     const start =
       existing?.status === SubscriptionStatus.ACTIVE &&
@@ -65,33 +65,29 @@ export async function grantPremium(formData: FormData) {
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + days);
 
-    const subscription = await tx.subscription.upsert({
-      where: { userId },
-      create: {
-        userId,
-        provider: SubscriptionProvider.MANUAL,
-        status: SubscriptionStatus.ACTIVE,
-        amount: 25000,
-        currency: "NGN",
-        currentPeriodStart: start,
-        currentPeriodEnd: end,
-        manualGrantReason: reason,
-        grantedByUserId: admin.id,
-      },
-      update: {
-        provider: SubscriptionProvider.MANUAL,
-        status: SubscriptionStatus.ACTIVE,
-        amount: 25000,
-        currency: "NGN",
-        currentPeriodStart: start,
-        currentPeriodEnd: end,
-        cancelAtPeriodEnd: false,
-        canceledAt: null,
-        manualGrantReason: reason,
-        grantedByUserId: admin.id,
-        providerSubscriptionId: null,
-      },
-    });
+    const subscription = existing
+      ? await tx.subscription.update({
+          where: { id: existing.id },
+          data: {
+            paymentMode: PremiumPaymentMode.MANUAL, status: SubscriptionStatus.ACTIVE, amount: 25000, currency: "NGN",
+            currentPeriodStart: start, currentPeriodEnd: end, cancelAtPeriodEnd: false, canceledAt: null,
+            manualGrantReason: reason, grantedByUserId: admin.id, providerSubscriptionId: null,
+          },
+        })
+      : await tx.subscription.create({
+          data: {
+            userId,
+            provider: SubscriptionProvider.MANUAL,
+            paymentMode: PremiumPaymentMode.MANUAL,
+            status: SubscriptionStatus.ACTIVE,
+            amount: 25000,
+            currency: "NGN",
+            currentPeriodStart: start,
+            currentPeriodEnd: end,
+            manualGrantReason: reason,
+            grantedByUserId: admin.id,
+          },
+        });
 
     await tx.auditLog.create({
       data: {

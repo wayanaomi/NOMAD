@@ -48,6 +48,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
             amount: true,
             currency: true,
             status: true,
+            paymentMode: true,
             verifiedAt: true,
             createdAt: true,
           },
@@ -61,17 +62,18 @@ export default async function AdminSubscriptionsPage({ searchParams }: Props) {
         id: true,
         name: true,
         email: true,
-        subscription: { select: { provider: true } },
+        subscriptions: { select: { provider: true, paymentMode: true, status: true, currentPeriodEnd: true } },
       },
     }),
   ]);
 
-  const eligibleUsers = users.filter(
-    (user) => !user.subscription || user.subscription.provider === "MANUAL"
+  const eligibleUsers = users.filter((user) =>
+    !user.subscriptions.some((sub) => sub.provider === "PAYSTACK" && sub.paymentMode === "LIVE" && sub.status === "ACTIVE" && !!sub.currentPeriodEnd && sub.currentPeriodEnd > now)
   );
 
   const activeCount = subscriptions.filter(
     (sub) =>
+      (sub.paymentMode === "LIVE" || sub.paymentMode === "MANUAL") &&
       sub.status === "ACTIVE" &&
       !!sub.currentPeriodEnd &&
       sub.currentPeriodEnd > now

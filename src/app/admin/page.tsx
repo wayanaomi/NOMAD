@@ -32,6 +32,7 @@ export default async function AdminOverviewPage() {
     prisma.subscription.count({
       where: {
         status: "ACTIVE",
+        paymentMode: { in: ["LIVE", "MANUAL"] },
         currentPeriodEnd: { gt: now },
       },
     }),
@@ -39,7 +40,7 @@ export default async function AdminOverviewPage() {
       where: { status: "PENDING" },
     }),
     prisma.subscriptionPayment.aggregate({
-      where: { status: "VERIFIED" },
+      where: { status: "VERIFIED", paymentMode: "LIVE" },
       _sum: { amount: true },
       _count: true,
     }),
@@ -120,7 +121,7 @@ export default async function AdminOverviewPage() {
                 Subscription revenue
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                Verified NOMAD Premium subscription payments only.
+                Verified Live NOMAD Premium payments only. Test payments are excluded.
               </p>
             </div>
             <Badge tone="success">Verified records</Badge>
