@@ -221,6 +221,36 @@ export async function processPremiumCharge(
     return "ignored";
   }
 
+  const subscriptionEmailToken =
+    stringValue(webhookSubscription?.email_token) ??
+    stringValue(verifiedSubscription?.email_token);
+
+  // Only the exact initial checkout metadata may establish the
+  // Paystack subscription-code association.
+  if (isInitialCheckout && subscriptionCode) {
+    const linked = await prisma.subscription.updateMany({
+      where: {
+        id: subscription.id,
+        provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
+        OR: [
+          { providerSubscriptionId: null },
+          { providerSubscriptionId: subscriptionCode },
+        ],
+      },
+      data: {
+        providerSubscriptionId: subscriptionCode,
+        ...(subscriptionEmailToken
+          ? { providerEmailTokenEncrypted: encryptSecret(subscriptionEmailToken) }
+          : {}),
+      },
+    });
+
+    if (linked.count !== 1) {
+      throw new Error("Could not securely link the Paystack subscription to its checkout.");
+    }
+  }
+
   const payment = await findOrCreatePayment({
     reference,
     subscriptionId: subscription.id,
@@ -351,41 +381,29 @@ export async function processPremiumSubscriptionCreated(data: unknown, mode: Pre
     throw new Error("Paystack subscription event is missing required fields.");
   }
 
-  const user = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" } },
+  // The charge handler must first bind this Paystack code to the
+  // exact local checkout using verified transaction metadata.
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      provider: SubscriptionProvider.PAYSTACK,
+      paymentMode: mode,
+      providerSubscriptionId: code,
+      user: { email: { equals: email, mode: "insensitive" } },
+    },
     select: { id: true },
   });
 
-  if (!user) return;
-
-  const subscription = await prisma.subscription.findFirst({
-    where: {
-      userId: user.id,
-      provider: SubscriptionProvider.PAYSTACK,
-      paymentMode: mode,
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  if (
-    !subscription ||
-    subscription.provider !== SubscriptionProvider.PAYSTACK ||
-    subscription.paymentMode !== mode
-  ) {
-    return;
-  }
-
-  if (
-    subscription.providerSubscriptionId &&
-    subscription.providerSubscriptionId !== code
-  ) {
-    throw new Error("A different Paystack subscription is already linked.");
+  if (!subscription) {
+    // Return an error so Paystack can retry after charge.success
+    // establishes the exact subscription association.
+    throw new Error(
+      "Paystack subscription event arrived before its verified checkout association."
+    );
   }
 
   await prisma.subscription.update({
     where: { id: subscription.id },
     data: {
-      providerSubscriptionId: code,
       providerEmailTokenEncrypted: encryptSecret(emailToken),
     },
   });
@@ -427,7 +445,8 @@ export async function processPremiumSubscriptionEvent(
 
   if (eventName === "subscription.disable") {
     const paidPeriodStillActive =
-      subscription.status === SubscriptionStatus.ACTIVE &&
+      (subscription.status === SubscriptionStatus.ACTIVE ||
+        subscription.status === SubscriptionStatus.PAST_DUE) &&
       subscription.currentPeriodEnd !== null &&
       subscription.currentPeriodEnd > new Date();
 
@@ -438,7 +457,7 @@ export async function processPremiumSubscriptionEvent(
           // Preserve access already paid for. Expired or non-active
           // subscriptions remain canceled.
           status: paidPeriodStillActive
-            ? SubscriptionStatus.ACTIVE
+            ? subscription.status
             : SubscriptionStatus.CANCELED,
           cancelAtPeriodEnd: paidPeriodStillActive,
           canceledAt: new Date(),

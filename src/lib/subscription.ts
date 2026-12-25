@@ -19,7 +19,7 @@ export async function getSubscriptionAccess(userId: string) {
     item.paymentMode === "LIVE" || item.paymentMode === "MANUAL"
   );
   const active = eligible.find((item) =>
-    item.status === "ACTIVE" &&
+    (item.status === "ACTIVE" || item.status === "PAST_DUE") &&
     (!item.currentPeriodStart || item.currentPeriodStart <= now) &&
     item.currentPeriodEnd !== null && item.currentPeriodEnd > now
   );
@@ -38,7 +38,11 @@ export async function getSubscriptionAccess(userId: string) {
     manualGrantReason: subscription.manualGrantReason,
   } : null;
   let displayStatus: string = subscription?.status ?? "FREE";
-  if (subscription?.status === "ACTIVE" && subscription.currentPeriodEnd && subscription.currentPeriodEnd <= now) {
+  if (
+    (subscription?.status === "ACTIVE" || subscription?.status === "PAST_DUE") &&
+    subscription.currentPeriodEnd &&
+    subscription.currentPeriodEnd <= now
+  ) {
     displayStatus = "EXPIRED";
   }
   if (subscription?.paymentMode === "TEST" && subscription.status === "ACTIVE") {

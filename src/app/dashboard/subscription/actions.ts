@@ -16,7 +16,9 @@ import {
   disablePaystackSubscription,
   initializePaystackTransaction,
   getPremiumPaymentMode,
+  verifyPaystackTransaction,
 } from "@/lib/payments/paystack";
+import { processPremiumCharge } from "@/lib/payments/paystack-premium";
 
 export async function startPremiumCheckout() {
   if (process.env.ENABLE_PAYSTACK_PREMIUM !== "true") {
@@ -33,6 +35,68 @@ export async function startPremiumCheckout() {
 
   if (!user) throw new Error("Account not found.");
 
+  // Resolve an earlier checkout before creating another charge.
+  const pendingPayment = await prisma.subscriptionPayment.findFirst({
+    where: {
+      subscription: { userId },
+      provider: SubscriptionProvider.PAYSTACK,
+      paymentMode: mode,
+      status: SubscriptionPaymentStatus.PENDING,
+    },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, providerReference: true },
+  });
+
+  if (pendingPayment) {
+    let checkoutResolved = false;
+    let safeToRetry = false;
+
+    try {
+      const previous = await verifyPaystackTransaction(
+        pendingPayment.providerReference,
+        mode
+      );
+
+      if (
+        previous.status === "success" &&
+        previous.reference === pendingPayment.providerReference
+      ) {
+        const result = await processPremiumCharge(
+          pendingPayment.providerReference,
+          undefined,
+          mode
+        );
+        checkoutResolved =
+          result === "processed" || result === "already_processed";
+      } else if (
+        previous.status === "failed" ||
+        previous.status === "abandoned"
+      ) {
+        const updated = await prisma.subscriptionPayment.updateMany({
+          where: {
+            id: pendingPayment.id,
+            status: SubscriptionPaymentStatus.PENDING,
+          },
+          data: { status: SubscriptionPaymentStatus.FAILED },
+        });
+        safeToRetry = updated.count === 1;
+      }
+    } catch (error) {
+      console.error(
+        "Previous Premium payment could not be resolved:",
+        error instanceof Error ? error.message : "Unknown error"
+      );
+    }
+
+    if (checkoutResolved) {
+      redirect("/dashboard/subscription?payment=success");
+    }
+
+    if (!safeToRetry) {
+      redirect("/dashboard/subscription?payment=checkout_pending");
+    }
+  }
+
   const reference = `NOMAD_PREMIUM_${randomUUID().replace(/-/g, "")}`;
 
   const payment = await prisma.$transaction(async (tx) => {
@@ -46,6 +110,22 @@ export async function startPremiumCheckout() {
       where: { userId, provider: SubscriptionProvider.MANUAL, status: SubscriptionStatus.ACTIVE, currentPeriodEnd: { gt: new Date() } },
     });
     if (manualAccess) throw new Error("Your account already has active Premium access.");
+
+    // Recheck while holding the account lock. This prevents two
+    // simultaneous requests from creating separate pending charges.
+    const concurrentPending = await tx.subscriptionPayment.findFirst({
+      where: {
+        subscription: { userId },
+        provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
+        status: SubscriptionPaymentStatus.PENDING,
+      },
+      select: { id: true },
+    });
+
+    if (concurrentPending) {
+      return { kind: "pending" as const };
+    }
 
     const existing = await tx.subscription.findFirst({
       where: { userId, provider: SubscriptionProvider.PAYSTACK, paymentMode: mode },
@@ -63,24 +143,6 @@ export async function startPremiumCheckout() {
     if (existing?.providerSubscriptionId) {
       throw new Error(
         "Your previous Paystack subscription must be resolved before starting another one."
-      );
-    }
-
-    // Never assume an old pending payment failed. Paystack may still
-    // confirm a late payment through its webhook.
-    const pendingPayment = await tx.subscriptionPayment.findFirst({
-      where: {
-        subscription: { userId },
-        provider: SubscriptionProvider.PAYSTACK,
-        paymentMode: mode,
-        status: SubscriptionPaymentStatus.PENDING,
-      },
-      select: { id: true },
-    });
-
-    if (pendingPayment) {
-      throw new Error(
-        "A previous Premium payment is still awaiting confirmation. Please contact support before starting another checkout."
       );
     }
 
@@ -109,7 +171,7 @@ export async function startPremiumCheckout() {
       });
     }
 
-    return tx.subscriptionPayment.create({
+    const createdPayment = await tx.subscriptionPayment.create({
       data: {
         subscriptionId: subscription.id,
         provider: SubscriptionProvider.PAYSTACK,
@@ -120,13 +182,20 @@ export async function startPremiumCheckout() {
         status: SubscriptionPaymentStatus.PENDING,
       },
     });
+
+    return { kind: "created" as const, payment: createdPayment };
   });
 
+  if (payment.kind === "pending") {
+    redirect("/dashboard/subscription?payment=checkout_pending");
+  }
+
+  const createdPayment = payment.payment;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
 
   if (!baseUrl) {
     await prisma.subscriptionPayment.update({
-      where: { id: payment.id },
+      where: { id: createdPayment.id },
       data: { status: SubscriptionPaymentStatus.FAILED },
     });
     throw new Error("Application URL is not configured.");
@@ -148,7 +217,7 @@ export async function startPremiumCheckout() {
       metadata: {
         purpose: "NOMAD_PREMIUM",
         userId: user.id,
-        subscriptionId: payment.subscriptionId!,
+        subscriptionId: createdPayment.subscriptionId!,
       },
     });
 
@@ -159,7 +228,7 @@ export async function startPremiumCheckout() {
     authorizationUrl = checkout.authorizationUrl;
   } catch (error) {
     await prisma.subscriptionPayment.update({
-      where: { id: payment.id },
+      where: { id: createdPayment.id },
       data: { status: SubscriptionPaymentStatus.FAILED },
     });
 
@@ -194,7 +263,8 @@ export async function cancelPremiumRenewal() {
   if (
     !subscription ||
     subscription.provider !== SubscriptionProvider.PAYSTACK ||
-    subscription.status !== SubscriptionStatus.ACTIVE ||
+    (subscription.status !== SubscriptionStatus.ACTIVE &&
+      subscription.status !== SubscriptionStatus.PAST_DUE) ||
     !subscription.currentPeriodEnd ||
     subscription.currentPeriodEnd <= new Date()
   ) {
@@ -232,7 +302,9 @@ export async function cancelPremiumRenewal() {
       where: {
         id: subscription.id,
         provider: SubscriptionProvider.PAYSTACK,
-        status: SubscriptionStatus.ACTIVE,
+        status: {
+          in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE],
+        },
         cancelAtPeriodEnd: false,
       },
       data: {

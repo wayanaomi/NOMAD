@@ -51,6 +51,16 @@ export default async function SubscriptionPage({
             <p className="mt-1 text-sm text-ink-muted">Your NOMAD Premium subscription is active.</p>
           </Card>
         ),
+        "checkout_pending": (
+          <Card className="border border-border p-4">
+            <h2 className="text-sm font-semibold text-ink">Payment awaiting confirmation</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              We&apos;re checking the status of your previous payment with Paystack.
+              Please don&apos;t make another payment while verification is in progress.
+              Refresh this page shortly to check your subscription status.
+            </p>
+          </Card>
+        ),
         "cancellation-pending": (
           <Card className="border border-border p-4">
             <h2 className="text-sm font-semibold text-ink">Renewal canceled</h2>
