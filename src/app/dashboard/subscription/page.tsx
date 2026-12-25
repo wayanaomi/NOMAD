@@ -32,6 +32,7 @@ export default async function SubscriptionPage({
     PAST_DUE: "Payment overdue",
     CANCELED: "Canceled",
     EXPIRED: "Expired",
+    TEST_ONLY: "Test subscription (no live access)",
   };
 
   return (
@@ -131,6 +132,13 @@ export default async function SubscriptionPage({
               {subscription?.provider ?? "None"}
             </dd>
           </div>
+
+          {subscription?.provider === "PAYSTACK" && (
+            <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
+              <dt className="text-sm text-ink-muted">Payment environment</dt>
+              <dd className="text-sm font-medium text-ink">{subscription.paymentMode}</dd>
+            </div>
+          )}
 
           <div className="flex flex-col justify-between gap-1 sm:flex-row sm:gap-4">
             <dt className="text-sm text-ink-muted">Subscription amount</dt>

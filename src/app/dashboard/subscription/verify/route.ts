@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(subscriptionUrl("payment_not_pending"));
     }
 
-    const result = await processPremiumCharge(reference);
+    const result = await processPremiumCharge(reference, undefined, payment.paymentMode === "LIVE" ? "LIVE" : "TEST");
 
     if (result === "processed" || result === "already_processed") {
       return NextResponse.redirect(subscriptionUrl("success"));

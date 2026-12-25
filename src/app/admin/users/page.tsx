@@ -19,18 +19,11 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
-function isPremiumActive(
-  subscription:
-    | {
-        status: string;
-        currentPeriodEnd: Date | null;
-      }
-    | null,
-) {
-  return (
-    subscription?.status === "ACTIVE" &&
-    !!subscription.currentPeriodEnd &&
-    subscription.currentPeriodEnd > new Date()
+function isPremiumActive(subscriptions: { status: string; paymentMode: string; currentPeriodEnd: Date | null }[]) {
+  const now = new Date();
+  return subscriptions.some((subscription) =>
+    (subscription.paymentMode === "LIVE" || subscription.paymentMode === "MANUAL") &&
+    subscription.status === "ACTIVE" && !!subscription.currentPeriodEnd && subscription.currentPeriodEnd > now
   );
 }
 
@@ -89,12 +82,8 @@ export default async function AdminUsersPage({ searchParams }: Props) {
       workspace: {
         select: { name: true },
       },
-      subscription: {
-        select: {
-          status: true,
-          currentPeriodEnd: true,
-          provider: true,
-        },
+      subscriptions: {
+        select: { status: true, paymentMode: true, currentPeriodEnd: true, provider: true },
       },
     },
   });
@@ -166,7 +155,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
             {/* Mobile account cards */}
             <div className="space-y-3 md:hidden">
               {users.map((user) => {
-                const premiumActive = isPremiumActive(user.subscription);
+                const premiumActive = isPremiumActive(user.subscriptions);
 
                 return (
                   <article
@@ -252,7 +241,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
                 </thead>
                 <tbody>
                   {users.map((user) => {
-                    const premiumActive = isPremiumActive(user.subscription);
+                    const premiumActive = isPremiumActive(user.subscriptions);
 
                     return (
                       <tr

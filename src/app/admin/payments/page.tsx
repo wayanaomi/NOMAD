@@ -49,7 +49,7 @@ export default async function AdminPaymentsPage({ searchParams }: Props) {
   const [totalCount, verifiedTotals, pendingCount] = await Promise.all([
     prisma.subscriptionPayment.count({ where }),
     prisma.subscriptionPayment.aggregate({
-      where: { status: "VERIFIED" },
+      where: { status: "VERIFIED", paymentMode: "LIVE" },
       _sum: { amount: true },
       _count: true,
     }),
@@ -103,13 +103,13 @@ export default async function AdminPaymentsPage({ searchParams }: Props) {
       <section className="mt-6 grid gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-4">
         <Card className="p-4 sm:p-6">
           <p className="text-xs uppercase tracking-wide text-ink-muted">
-            Verified subscription revenue
+            Verified Live subscription revenue
           </p>
           <p className="mt-3 break-words text-2xl font-semibold text-ink sm:text-3xl">
             ₦{Number(verifiedTotals._sum.amount ?? 0).toLocaleString("en-NG")}
           </p>
           <p className="mt-1 text-xs text-ink-muted">
-            {verifiedTotals._count} verified payment records
+            {verifiedTotals._count} verified Live payment records
           </p>
         </Card>
 
@@ -243,7 +243,7 @@ export default async function AdminPaymentsPage({ searchParams }: Props) {
                   <tr className="border-b border-border text-xs text-ink-muted">
                     <th className="pb-3 pr-4 font-medium">Account</th>
                     <th className="pb-3 pr-4 font-medium">Reference</th>
-                    <th className="pb-3 pr-4 font-medium">Provider</th>
+                    <th className="pb-3 pr-4 font-medium">Provider / Mode</th>
                     <th className="pb-3 pr-4 font-medium">Amount</th>
                     <th className="pb-3 pr-4 font-medium">Status</th>
                     <th className="pb-3 font-medium">Date</th>
@@ -269,7 +269,7 @@ export default async function AdminPaymentsPage({ searchParams }: Props) {
                         {payment.providerReference}
                       </td>
                       <td className="py-4 pr-4 text-ink">
-                        {payment.provider}
+                        {payment.provider} · {payment.paymentMode}
                       </td>
                       <td className="py-4 pr-4 font-medium text-ink">
                         {payment.currency}{" "}

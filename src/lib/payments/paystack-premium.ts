@@ -7,7 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { encryptSecret } from "@/lib/crypto";
-import { verifyPaystackTransaction } from "@/lib/payments/paystack";
+import { PremiumPaymentMode, verifyPaystackTransaction } from "@/lib/payments/paystack";
 
 const PREMIUM_AMOUNT_KOBO = 2_500_000;
 const PREMIUM_AMOUNT_NAIRA = 25_000;
@@ -58,6 +58,7 @@ function addOneMonth(date: Date): Date {
 async function findOrCreatePayment(input: {
   reference: string;
   subscriptionId: string;
+  mode: PremiumPaymentMode;
 }) {
   const existing = await prisma.subscriptionPayment.findUnique({
     where: { providerReference: input.reference },
@@ -66,6 +67,7 @@ async function findOrCreatePayment(input: {
   if (existing) {
     if (
       existing.provider !== SubscriptionProvider.PAYSTACK ||
+      existing.paymentMode !== input.mode ||
       existing.subscriptionId !== input.subscriptionId
     ) {
       throw new Error("Payment reference is already assigned elsewhere.");
@@ -79,6 +81,7 @@ async function findOrCreatePayment(input: {
       data: {
         subscriptionId: input.subscriptionId,
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: input.mode,
         providerReference: input.reference,
         amount: PREMIUM_AMOUNT_NAIRA,
         currency: "NGN",
@@ -92,6 +95,7 @@ async function findOrCreatePayment(input: {
 
     if (
       duplicate?.provider === SubscriptionProvider.PAYSTACK &&
+      duplicate.paymentMode === input.mode &&
       duplicate.subscriptionId === input.subscriptionId
     ) {
       return duplicate;
@@ -107,11 +111,12 @@ async function findOrCreatePayment(input: {
  */
 export async function processPremiumCharge(
   reference: string,
-  webhookData?: unknown
+  webhookData?: unknown,
+  mode: PremiumPaymentMode = "TEST"
 ): Promise<"processed" | "already_processed" | "ignored"> {
   if (!reference || reference.length > 100) return "ignored";
 
-  const verified = await verifyPaystackTransaction(reference);
+  const verified = await verifyPaystackTransaction(reference, mode);
 
   if (
     verified.status !== "success" ||
@@ -127,7 +132,7 @@ export async function processPremiumCharge(
   const webhookSubscription = object(webhook?.subscription);
   const verifiedSubscription = object(verified.subscription);
 
-  const configuredPlanCode = process.env.PAYSTACK_PREMIUM_PLAN_CODE;
+  const configuredPlanCode = process.env[`PAYSTACK_${mode}_PREMIUM_PLAN_CODE`]?.trim() || (mode === "TEST" ? process.env.PAYSTACK_PREMIUM_PLAN_CODE?.trim() : undefined);
   const verifiedPlanCode =
     (typeof verified.plan === "string"
       ? verified.plan
@@ -193,6 +198,7 @@ export async function processPremiumCharge(
         id: metadataSubscriptionId,
         userId: metadataUserId,
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
         user: { email: { equals: customerEmail, mode: "insensitive" } },
       },
       include: { user: { select: { id: true, email: true } } },
@@ -202,6 +208,7 @@ export async function processPremiumCharge(
     subscription = await prisma.subscription.findFirst({
       where: {
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
         providerSubscriptionId: subscriptionCode,
         user: { email: { equals: customerEmail, mode: "insensitive" } },
       },
@@ -217,6 +224,7 @@ export async function processPremiumCharge(
   const payment = await findOrCreatePayment({
     reference,
     subscriptionId: subscription.id,
+    mode,
   });
 
   if (payment.status === SubscriptionPaymentStatus.VERIFIED) {
@@ -246,7 +254,8 @@ export async function processPremiumCharge(
 
     if (
       !lockedSubscription ||
-      lockedSubscription.provider !== SubscriptionProvider.PAYSTACK
+      lockedSubscription.provider !== SubscriptionProvider.PAYSTACK ||
+      lockedSubscription.paymentMode !== mode
     ) {
       throw new Error("The matching Premium subscription no longer exists.");
     }
@@ -286,6 +295,7 @@ export async function processPremiumCharge(
         id: lockedSubscription.id,
         userId: lockedSubscription.userId,
         provider: SubscriptionProvider.PAYSTACK,
+        paymentMode: mode,
       },
       data: {
         status: SubscriptionStatus.ACTIVE,
@@ -329,7 +339,7 @@ export async function processPremiumCharge(
  * Saves Paystack's recurring subscription credentials encrypted at rest.
  * The first successful charge is still required before Premium is activated.
  */
-export async function processPremiumSubscriptionCreated(data: unknown) {
+export async function processPremiumSubscriptionCreated(data: unknown, mode: PremiumPaymentMode) {
   const payload = object(data);
   const customer = object(payload?.customer);
 
@@ -348,13 +358,19 @@ export async function processPremiumSubscriptionCreated(data: unknown) {
 
   if (!user) return;
 
-  const subscription = await prisma.subscription.findUnique({
-    where: { userId: user.id },
+  const subscription = await prisma.subscription.findFirst({
+    where: {
+      userId: user.id,
+      provider: SubscriptionProvider.PAYSTACK,
+      paymentMode: mode,
+    },
+    orderBy: { createdAt: "desc" },
   });
 
   if (
     !subscription ||
-    subscription.provider !== SubscriptionProvider.PAYSTACK
+    subscription.provider !== SubscriptionProvider.PAYSTACK ||
+    subscription.paymentMode !== mode
   ) {
     return;
   }
@@ -377,7 +393,8 @@ export async function processPremiumSubscriptionCreated(data: unknown) {
 
 export async function processPremiumSubscriptionEvent(
   eventName: string,
-  data: unknown
+  data: unknown,
+  mode: PremiumPaymentMode
 ) {
   const payload = object(data);
   const customer = object(payload?.customer);
@@ -389,6 +406,7 @@ export async function processPremiumSubscriptionEvent(
   const subscription = await prisma.subscription.findFirst({
     where: {
       provider: SubscriptionProvider.PAYSTACK,
+      paymentMode: mode,
       providerSubscriptionId: code,
       ...(email
         ? { user: { email: { equals: email, mode: "insensitive" } } }
@@ -434,6 +452,7 @@ export async function processPremiumSubscriptionEvent(
           entityId: subscription.id,
           metadata: {
             provider: "PAYSTACK",
+            paymentMode: mode,
             subscriptionCode: code,
             accessUntil: paidPeriodStillActive
               ? subscription.currentPeriodEnd!.toISOString()
@@ -457,7 +476,7 @@ export async function processPremiumSubscriptionEvent(
           action: "PREMIUM_PAYMENT_FAILED",
           entityType: "Subscription",
           entityId: subscription.id,
-          metadata: { provider: "PAYSTACK", subscriptionCode: code },
+          metadata: { provider: "PAYSTACK", paymentMode: mode, subscriptionCode: code },
         },
       }),
     ]);

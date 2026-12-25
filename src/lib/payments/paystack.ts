@@ -17,12 +17,6 @@ export interface VerifiedPaystackEvent {
   status: "success";
 }
 
-function requiredEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new PaymentsNotConfiguredError(name);
-  return value;
-}
-
 function safeEqualHex(expected: string, actual: string): boolean {
   if (!/^[a-f0-9]{128}$/i.test(actual)) return false;
 
@@ -35,53 +29,55 @@ function safeEqualHex(expected: string, actual: string): boolean {
   );
 }
 
-/**
- * Supports Paystack's timestamped webhook signature and legacy signature.
- * Always pass the untouched raw request body.
- */
-export function verifyPaystackSignature(
-  rawBody: string,
-  signatureHeader: string | null,
-  legacySignatureHeader: string | null
-): boolean {
+export type PremiumPaymentMode = "TEST" | "LIVE";
+
+function premiumEnv(mode: PremiumPaymentMode, key: "SECRET_KEY" | "WEBHOOK_SECRET" | "PREMIUM_PLAN_CODE"): string {
+  const suffix = key === "SECRET_KEY" ? "SECRET_KEY" : key;
+  const preferred = process.env[`PAYSTACK_${mode}_${suffix}`]?.trim();
+  // Existing PAYSTACK_* variables are retained strictly as Test Mode fallbacks.
+  const legacy = mode === "TEST"
+    ? process.env[key === "SECRET_KEY" ? "PAYSTACK_SECRET_KEY" : key === "WEBHOOK_SECRET" ? "PAYSTACK_WEBHOOK_SECRET" : "PAYSTACK_PREMIUM_PLAN_CODE"]?.trim()
+    : undefined;
+  const value = preferred || legacy;
+  if (!value) throw new PaymentsNotConfiguredError(`PAYSTACK_${mode}_${suffix}`);
+  return value;
+}
+
+export function getPremiumPaymentMode(): PremiumPaymentMode {
+  const mode = process.env.PAYSTACK_PREMIUM_MODE?.trim().toUpperCase() || "TEST";
+  if (mode !== "TEST" && mode !== "LIVE") {
+    throw new Error("PAYSTACK_PREMIUM_MODE must be TEST or LIVE.");
+  }
+  return mode;
+}
+
+function signatureMatches(rawBody: string, signatureHeader: string | null, legacySignatureHeader: string | null, mode: PremiumPaymentMode): boolean {
+  const webhookSecret = process.env[`PAYSTACK_${mode}_WEBHOOK_SECRET`]?.trim() ||
+    (mode === "TEST" ? process.env.PAYSTACK_WEBHOOK_SECRET?.trim() : undefined);
   if (signatureHeader) {
-    const secret = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
-    if (!secret) {
-      throw new PaymentsNotConfiguredError("PAYSTACK_WEBHOOK_SECRET");
-    }
-
+    if (!webhookSecret) return false;
     const timestampMatch = signatureHeader.match(/(?:^|,)\s*t=(\d+)/);
-    const signatures = [...signatureHeader.matchAll(
-      /(?:^|,)\s*v1=([^,\s]+):([a-f0-9]{128})/gi
-    )];
-
+    const signatures = [...signatureHeader.matchAll(/(?:^|,)\s*v1=([^,\s]+):([a-f0-9]{128})/gi)];
     if (!timestampMatch || signatures.length === 0) return false;
-
     const timestamp = Number(timestampMatch[1]);
     const now = Math.floor(Date.now() / 1000);
-
-    if (
-      !Number.isSafeInteger(timestamp) ||
-      Math.abs(now - timestamp) > 300
-    ) {
-      return false;
-    }
-
-    const expected = createHmac("sha512", secret)
-      .update(`${timestamp}.${rawBody}`)
-      .digest("hex");
-
+    if (!Number.isSafeInteger(timestamp) || Math.abs(now - timestamp) > 300) return false;
+    const expected = createHmac("sha512", webhookSecret).update(`${timestamp}.${rawBody}`).digest("hex");
     return signatures.some((match) => safeEqualHex(expected, match[2]));
   }
-
   if (!legacySignatureHeader) return false;
-
-  const secret = requiredEnv("PAYSTACK_SECRET_KEY");
-  const expected = createHmac("sha512", secret)
-    .update(rawBody)
-    .digest("hex");
-
+  let secret: string;
+  try { secret = premiumEnv(mode, "SECRET_KEY"); } catch { return false; }
+  const expected = createHmac("sha512", secret).update(rawBody).digest("hex");
   return safeEqualHex(expected, legacySignatureHeader);
+}
+
+/** Identifies which environment signed the raw Paystack webhook payload. */
+export function identifyPaystackWebhookMode(rawBody: string, signatureHeader: string | null, legacySignatureHeader: string | null): PremiumPaymentMode | null {
+  const test = signatureMatches(rawBody, signatureHeader, legacySignatureHeader, "TEST");
+  const live = signatureMatches(rawBody, signatureHeader, legacySignatureHeader, "LIVE");
+  if (test && live) throw new Error("Webhook signature matched both Paystack environments; refusing ambiguous event.");
+  return live ? "LIVE" : test ? "TEST" : null;
 }
 
 export function parsePaystackChargeEvent(
@@ -131,13 +127,14 @@ export function parsePaystackChargeEvent(
 }
 
 export async function initializePaystackTransaction(input: {
+  mode: PremiumPaymentMode;
   email: string;
   reference: string;
   callbackUrl: string;
   metadata: Record<string, string>;
 }) {
-  const secret = requiredEnv("PAYSTACK_SECRET_KEY");
-  const plan = requiredEnv("PAYSTACK_PREMIUM_PLAN_CODE");
+  const secret = premiumEnv(input.mode, "SECRET_KEY");
+  const plan = premiumEnv(input.mode, "PREMIUM_PLAN_CODE");
 
   const response = await fetch(
     "https://api.paystack.co/transaction/initialize",
@@ -177,8 +174,8 @@ export async function initializePaystackTransaction(input: {
   };
 }
 
-export async function verifyPaystackTransaction(reference: string) {
-  const secret = requiredEnv("PAYSTACK_SECRET_KEY");
+export async function verifyPaystackTransaction(reference: string, mode: PremiumPaymentMode) {
+  const secret = premiumEnv(mode, "SECRET_KEY");
 
   const response = await fetch(
     `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
@@ -216,8 +213,9 @@ export async function verifyPaystackTransaction(reference: string) {
 export async function disablePaystackSubscription(input: {
   code: string;
   token: string;
+  mode: PremiumPaymentMode;
 }) {
-  const secret = requiredEnv("PAYSTACK_SECRET_KEY");
+  const secret = premiumEnv(input.mode, "SECRET_KEY");
 
   const response = await fetch(
     "https://api.paystack.co/subscription/disable",

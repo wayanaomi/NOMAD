@@ -61,3 +61,10 @@ Services throw typed errors (`ConfigurationError`, `MetaNotConfiguredError`,
 `AIProviderNotConfiguredError`, `PaymentsNotConfiguredError`, `WorkspaceAuthorizationError`,
 `CampaignAuthorizationError`, `AIOutputValidationError`, `DuplicateEmailError`) that Server
 Actions/route handlers catch to render a specific, honest message — never a generic success.
+
+
+## NOMAD Premium Paystack environments
+
+Premium subscriptions use environment-specific Paystack credentials, independently of customer product purchases. Configure `PAYSTACK_TEST_SECRET_KEY`, `PAYSTACK_TEST_WEBHOOK_SECRET`, and `PAYSTACK_TEST_PREMIUM_PLAN_CODE` for Test Mode; configure `PAYSTACK_LIVE_SECRET_KEY`, `PAYSTACK_LIVE_WEBHOOK_SECRET`, and `PAYSTACK_LIVE_PREMIUM_PLAN_CODE` for Live Mode. Set `PAYSTACK_PREMIUM_MODE` to `TEST` or `LIVE` to select the checkout environment. Keep `ENABLE_PAYSTACK_PREMIUM=false` until the selected environment has been configured and verified. Existing `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET`, and `PAYSTACK_PREMIUM_PLAN_CODE` are supported only as Test Mode fallbacks. Customer product checkout continues to use its existing `PAYSTACK_SECRET_KEY` and `ENABLE_PAYSTACK` configuration and is not switched by `PAYSTACK_PREMIUM_MODE`.
+
+Premium subscription and payment rows record `paymentMode` (`TEST`, `LIVE`, or `MANUAL`). Existing Paystack payment history is migrated as Test Mode; manual grants are marked `MANUAL`. Admin revenue totals include only verified `LIVE` payments. Test payments remain visible in the payment ledger but are excluded from revenue.

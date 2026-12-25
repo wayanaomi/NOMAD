@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyPaystackSignature } from "@/lib/payments/paystack";
+import { identifyPaystackWebhookMode } from "@/lib/payments/paystack";
 import {
   processPremiumCharge,
   processPremiumSubscriptionCreated,
@@ -11,13 +11,13 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
 
-  const validSignature = verifyPaystackSignature(
+  const paymentMode = identifyPaystackWebhookMode(
     rawBody,
     request.headers.get("paystack-signature"),
     request.headers.get("x-paystack-signature")
   );
 
-  if (!validSignature) {
+  if (!paymentMode) {
     return NextResponse.json(
       { error: "Invalid webhook signature." },
       { status: 401 }
@@ -58,19 +58,19 @@ export async function POST(request: NextRequest) {
           typeof charge.reference === "string" ? charge.reference : null;
 
         if (reference) {
-          await processPremiumCharge(reference, data);
+          await processPremiumCharge(reference, data, paymentMode);
         }
         break;
       }
 
       case "subscription.create":
-        await processPremiumSubscriptionCreated(data);
+        await processPremiumSubscriptionCreated(data, paymentMode);
         break;
 
       case "subscription.not_renew":
       case "subscription.disable":
       case "invoice.payment_failed":
-        await processPremiumSubscriptionEvent(event, data);
+        await processPremiumSubscriptionEvent(event, data, paymentMode);
         break;
 
       // These events do not independently activate or extend Premium.

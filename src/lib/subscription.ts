@@ -3,81 +3,52 @@ import "server-only";
 import { prisma } from "@/lib/db";
 
 export async function getSubscriptionAccess(userId: string) {
-  const subscription = await prisma.subscription.findUnique({
+  const now = new Date();
+  const subscriptions = await prisma.subscription.findMany({
     where: { userId },
+    orderBy: { createdAt: "desc" },
     select: {
-      id: true,
-      provider: true,
-      status: true,
-      amount: true,
-      currency: true,
-      currentPeriodStart: true,
-      currentPeriodEnd: true,
-      cancelAtPeriodEnd: true,
-      canceledAt: true,
-      manualGrantReason: true,
-      providerSubscriptionId: true,
-      providerEmailTokenEncrypted: true,
+      id: true, provider: true, paymentMode: true, status: true, amount: true,
+      currency: true, currentPeriodStart: true, currentPeriodEnd: true,
+      cancelAtPeriodEnd: true, canceledAt: true, manualGrantReason: true,
+      providerSubscriptionId: true, providerEmailTokenEncrypted: true,
     },
   });
 
-  const canCancelRenewal =
-    subscription?.provider === "PAYSTACK" &&
-    subscription.status === "ACTIVE" &&
-    subscription.currentPeriodEnd !== null &&
-    subscription.currentPeriodEnd > new Date() &&
-    !subscription.cancelAtPeriodEnd &&
-    Boolean(subscription.providerSubscriptionId) &&
-    Boolean(subscription.providerEmailTokenEncrypted);
-
-  const publicSubscription = subscription
-    ? {
-        id: subscription.id,
-        provider: subscription.provider,
-        status: subscription.status,
-        amount: subscription.amount,
-        currency: subscription.currency,
-        currentPeriodStart: subscription.currentPeriodStart,
-        currentPeriodEnd: subscription.currentPeriodEnd,
-        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-        canceledAt: subscription.canceledAt,
-        manualGrantReason: subscription.manualGrantReason,
-      }
-    : null;
-
-  const now = new Date();
-
-  const hasPremium =
-    subscription?.status === "ACTIVE" &&
-    (!subscription.currentPeriodStart ||
-      subscription.currentPeriodStart <= now) &&
-    subscription.currentPeriodEnd !== null &&
-    subscription.currentPeriodEnd > now;
-
-  let displayStatus = subscription?.status ?? "FREE";
-
-  if (
-    subscription?.status === "ACTIVE" &&
-    subscription.currentPeriodEnd &&
-    subscription.currentPeriodEnd <= now
-  ) {
+  const eligible = subscriptions.filter((item) =>
+    item.paymentMode === "LIVE" || item.paymentMode === "MANUAL"
+  );
+  const active = eligible.find((item) =>
+    item.status === "ACTIVE" &&
+    (!item.currentPeriodStart || item.currentPeriodStart <= now) &&
+    item.currentPeriodEnd !== null && item.currentPeriodEnd > now
+  );
+  const subscription = active ?? eligible[0] ?? subscriptions[0] ?? null;
+  const hasPremium = Boolean(active);
+  const canCancelRenewal = Boolean(
+    active?.provider === "PAYSTACK" && active.paymentMode === "LIVE" &&
+    active.currentPeriodEnd && !active.cancelAtPeriodEnd &&
+    active.providerSubscriptionId && active.providerEmailTokenEncrypted
+  );
+  const publicSubscription = subscription ? {
+    id: subscription.id, provider: subscription.provider, paymentMode: subscription.paymentMode,
+    status: subscription.status, amount: subscription.amount, currency: subscription.currency,
+    currentPeriodStart: subscription.currentPeriodStart, currentPeriodEnd: subscription.currentPeriodEnd,
+    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd, canceledAt: subscription.canceledAt,
+    manualGrantReason: subscription.manualGrantReason,
+  } : null;
+  let displayStatus: string = subscription?.status ?? "FREE";
+  if (subscription?.status === "ACTIVE" && subscription.currentPeriodEnd && subscription.currentPeriodEnd <= now) {
     displayStatus = "EXPIRED";
   }
-
-  return {
-    subscription: publicSubscription,
-    hasPremium,
-    displayStatus,
-    canCancelRenewal,
-  };
+  if (subscription?.paymentMode === "TEST" && subscription.status === "ACTIVE") {
+    displayStatus = "TEST_ONLY";
+  }
+  return { subscription: publicSubscription, hasPremium, displayStatus, canCancelRenewal };
 }
 
 export async function requirePremiumAccess(userId: string) {
   const access = await getSubscriptionAccess(userId);
-
-  if (!access.hasPremium) {
-    throw new Error("An active NOMAD Premium subscription is required.");
-  }
-
+  if (!access.hasPremium) throw new Error("An active NOMAD Premium subscription is required.");
   return access;
 }
